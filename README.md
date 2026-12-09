@@ -16,7 +16,7 @@ Skyloom 7 plays 134 programs of real hardware-reverb captures (Samplicity's M7 i
 - **Space**: a hall model (volume, absorption) and source placement (distance, source size, mic spacing, direct-sound tone and air).
 - **Master Equaliser**: lo cut, three shelf/bell bands and hi cut on the reverb.
 - **Surround**: from quad and 5.1 up to 7.1.4 and 9.1.6. Every speaker pair gets its own decorrelated reverb, with propagation modes, crossfeed, and trim, delay and width for each speaker row. The levels panel turns into per-row input or output meters.
-- Six colour themes, tooltips on every control, Low CPU and Half Rate modes.
+- Six colour themes plus Auto, which gives each category its own colour; tooltips on every control; Low CPU and Half Rate modes.
 
 ## Download and install
 

@@ -95,6 +95,15 @@ int AmbienceGui::effectiveTheme() const
         const char* sn = bank.setNames[std::max (0, std::min (bank.numSets - 1, set))];
         for (int i = 0; i < 6; ++i)
             if (std::strcmp (sn, kSetTheme[i]) == 0) return i + 1;
+        return 1;
+    }
+    if (prog >= 0 && prog < bank.numPrograms)
+    {
+        static const char* const kCatName[6] = { "Halls", "Chambers", "Plates", "Spaces", "Ambiences", "Rooms" };
+        const int c = bank.programs[prog].cat;
+        if (c >= 0 && c < bank.numCats)
+            for (int i = 0; i < 6; ++i)
+                if (std::strcmp (bank.cats[c], kCatName[i]) == 0) return i + 1;
     }
     return 1;
 }

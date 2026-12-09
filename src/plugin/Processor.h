@@ -80,7 +80,7 @@ public:
     std::array<concert7::PeakMeter, kNumRows> inRowMeter, outRowMeter;
     std::atomic<int> outputChannels { 2 }, rowMask { 0 };
     int numPlanes() const { return (int) planes.size(); }
-    std::atomic<int> theme { 1 };
+    std::atomic<int> theme { 0 };
     float getDuckReductionDb() const { return ducker.getGainReductionDb(); }
 
     static constexpr int kLowCpuBlock = 4096;

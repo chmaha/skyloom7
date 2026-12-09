@@ -11,7 +11,7 @@ themes = ["ember", "violet", "ocean", "midnight", "rose", "copper"]
 scale = 1.5
 panel_top = int(500 * scale)
 tabs = {"decay": "tab1", "early": "tab2", "echoes": "tab3", "tone": "tab4", "motion": "tab5", "dynamics": "tab6",
-        "space": "tab7", "options": "tab8", "eq": "tab10", "surround": "surround-tab"}
+        "space": "tab7", "options": "tab8", "eq": "readme", "surround": "surround-tab"}
 
 with tempfile.TemporaryDirectory() as tmp:
     for i, theme in enumerate(themes, start=1):

@@ -105,7 +105,7 @@ public:
     void setProgram (int p) { prog = p; }
     void setTheme (int t) { themeIndex = noAuto() && t == 0 ? 1 : t; }
     bool wide() const { return bank.variant == 0; }
-    bool noAuto() const { return wide() || bank.numSets <= 1; }
+    bool noAuto() const { return wide() || (bank.numSets <= 1 && bank.numCats <= 2); }
     double wx (double x) const { return wide() ? 14 + (x - 286) * (1032.0 / 760.0) : x; }
     void setLock (bool on) { lock = on; }
     int program() const { return prog; }

@@ -830,10 +830,24 @@ int cmdGui (const File& outDir, double rate, int block, int theme, float shotSca
         setParam (proc, skyloom::SkyID::eqHighShelf, 1.0f);
         setParam (proc, skyloom::SkyID::eqHighGain, -4.5f);
         setParam (proc, skyloom::SkyID::eqHighFreq, 6000.0f);
+        setParam (proc, skyloom::SkyID::eqMidOn, 1.0f);
+        setParam (proc, skyloom::SkyID::eqMidFreq, 2500.0f);
+        setParam (proc, skyloom::SkyID::eqMidGain, -2.0f);
+        setParam (proc, skyloom::SkyID::eqMidQ, 1.2f);
+        setParam (proc, skyloom::SkyID::eqHiCutOn, 1.0f);
+        setParam (proc, skyloom::SkyID::eqHiCutFreq, 14000.0f);
         settle (proc, block, rate);
         gui.devShow (true, 10);
         ed->setSize (gui.designWidth(), gui.designHeight());
         shot ("readme");
+        if (theme == 0)
+        {
+            proc.selectPreset ("Rooms/Studio A", true);
+            settle (proc, block, rate);
+            gui.devShow (false, 1);
+            ed->setSize (gui.designWidth(), gui.designHeight());
+            shot ("auto-rooms");
+        }
     }
     std::cout << (failures == 0 ? "gui checks passed" : "gui checks FAILED") << std::endl;
     return failures == 0 ? 0 : 1;

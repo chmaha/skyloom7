@@ -1281,7 +1281,7 @@ void SkyloomProcessor::setStateInformation (const void* data, int sizeInBytes)
             auto tree = ValueTree::fromXml (*xml);
             setLowCpu ((bool) tree.getProperty ("lowCpu", false));
             setUnderSampling ((bool) tree.getProperty ("underSampling", false));
-            theme = jlimit (1, 6, (int) tree.getProperty ("theme", 1));
+            theme = jlimit (0, 6, (int) tree.getProperty ("theme", 0));
             applyStateTree (tree);
         }
 }
