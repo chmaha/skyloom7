@@ -1,7 +1,6 @@
 @font-face { font-family: "Fira Sans"; src: url("../fonts/FiraSans-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Fira Sans"; src: url("../fonts/FiraSans-Medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
 @font-face { font-family: "Fira Sans"; src: url("../fonts/FiraSans-SemiBold.woff2") format("woff2"); font-weight: 600 700; font-display: swap; }
-@font-face { font-family: "Doto"; src: url("../fonts/Doto.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 
 :root {
   --bg0: #2a1410; --bg1: #121110; --pn: #242324; --bx: #1e0d0b; --ac: #fb4d44; --a2: #ff8f85;
@@ -10,7 +9,7 @@
   --maxw: 1180px;
   --font: "Fira Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --display: "Fira Sans", system-ui, sans-serif;
-  --mono: "Doto", ui-monospace, monospace;
+  --mono: var(--font);
   --line: color-mix(in srgb, var(--t3) 20%, transparent);
   color-scheme: dark;
 }

@@ -105,7 +105,7 @@ Shared::Shared()
 
 String Shared::getDefaultProgramId() const
 {
-    if (library.find ("Halls/Large Hall") != nullptr) return "Halls/Large Hall";
+    if (library.find ("Halls/Amsterdam Hall") != nullptr) return "Halls/Amsterdam Hall";
     return library.getPrograms().empty() ? String() : library.getPrograms().front().id;
 }
 
