@@ -1,0 +1,4 @@
+build/
+build-private/
+resources/ir/
+src/gui/private/

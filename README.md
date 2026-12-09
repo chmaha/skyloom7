@@ -1,0 +1,49 @@
+# Skyloom 7
+
+**A free true stereo and surround convolution reverb**, VST3 and CLAP (plus AU on macOS), for Linux, macOS and Windows.
+
+![Skyloom 7](docs/img/skyloom7.png)
+
+Skyloom 7 plays 134 programs of real hardware-reverb captures (Samplicity's M7 impulse responses: halls, chambers, plates, rooms, spaces and ambiences, each with a true stereo and a mono-to-stereo capture) and lets you reshape them rather than only play them back:
+
+- **Decay Time** rebuilds the captured response to any reverb time from 0.2 to 30 s, with low and high multipliers and five rebuild modes (Sabine is the most natural). Double-click the knob to return to the program's own decay, measured the ISO 3382 way (T mid).
+- **Early / Late** balance, early-reflection **patterns** borrowed from other programs, separate roll-offs, pre-delay with tempo sync, and IR offset.
+- **VLF**: a very-low-frequency reverb layer with its own decay time.
+- **Echoes**, **tone** shelves, **motion** (vibrato, chorus, drift), **Smooth** for evening out the grain of the tail.
+- **Dynamics**: a gate and a ducker (Late or whole-reverb ducking, from the main input or the sidechain).
+- **Space**: a hall model (volume, absorption) and source placement (distance, source size, mic spacing, direct-sound tone and air).
+- **Master Equaliser**: lo cut, three shelf/bell bands and hi cut on the reverb.
+- **Surround**: from quad and 5.1 up to 7.1.4 and 9.1.6. Every speaker pair gets its own decorrelated reverb, with propagation modes, crossfeed, and trim, delay and width for each speaker row. The levels panel turns into per-row input or output meters.
+- Six colour themes, tooltips on every control, Low CPU and Half Rate modes.
+
+![Surround meters](docs/img/skyloom7-surround.png)
+
+## Download and install
+
+Get the installer for your system from the [Releases](https://github.com/chmaha/skyloom7/releases) page. Each one installs the plugins and one shared impulse-response pack (`Skyloom7.irpack`, about 120 MB) that every plugin format uses.
+
+| System | Installer | Plugins go to | Impulse responses go to |
+|---|---|---|---|
+| Linux | `Skyloom7-<version>-linux-x86_64.sh`: run `sh Skyloom7-...sh` (add `--system` with sudo for all users, `--uninstall` to remove) | `~/.vst3`, `~/.clap` | `~/.local/share/Skyloom 7` |
+| macOS | `Skyloom7-<version>-macos.pkg` (universal, Apple silicon and Intel) | `/Library/Audio/Plug-Ins/VST3`, `CLAP`, `Components` | `/Library/Application Support/Skyloom 7` |
+| Windows | `Skyloom7-<version>-windows-x64.exe` | `C:\Program Files\Common Files\VST3`, `CLAP` | `C:\ProgramData\Skyloom 7` |
+
+The macOS and Windows builds are not signed by Apple or Microsoft, so the first launch of the installer may need a right-click and Open (macOS) or "More info, Run anyway" (Windows).
+
+## Building from source
+
+    git clone --recursive https://github.com/chmaha/skyloom7
+    cmake -S skyloom7 -B skyloom7/build -G Ninja -DCMAKE_BUILD_TYPE=Release
+    cmake --build skyloom7/build --target Skyloom7_VST3 Skyloom7_CLAP Skyloom7_IRPack
+
+The impulse responses are not in this repository. Put the FLAC edition of Samplicity's M7 library (as packaged by x42, `samplicity-m7-ir.lv2`) in `resources/ir` before building `Skyloom7_IRPack`, or point the `SKYLOOM7_IR` environment variable at a `Skyloom7.irpack` or a folder of those FLAC files. [NOTES.md](NOTES.md) covers the layout, the checks in `tools/DevMain.cpp` and the installer scripts.
+
+## Credits and licence
+
+Skyloom 7 is free software under the GNU General Public License, version 3 or later ([LICENSE](LICENSE)).
+
+- Convolution, decay rebuilding and most of the advanced DSP come from [Concert7](https://github.com/pschopen/concert7) by pschopen (GPL-3.0-or-later).
+- The impulse responses are Samplicity's M7 library. Samplicity's terms: the library is free, and the impulse responses may not be included in any commercial product. Skyloom 7 is free.
+- FFTConvolver and AudioFFT (HiFi-LoFi, MIT), JUCE 8, clap-juce-extensions and the CLAP SDK, stb_truetype, and the Fira Sans, Doto, Liberation Sans and League Spartan fonts. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Claude generated some of this code.
