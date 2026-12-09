@@ -185,27 +185,3 @@ if(NOT CMAKE_CROSSCOMPILING)
         VERBATIM)
     add_custom_target(Skyloom7_IRPack DEPENDS "${SKYLOOM7_IRPACK}")
 endif()
-
-set(SKYLOOM7_MANUAL "${CMAKE_CURRENT_SOURCE_DIR}/docs/Skyloom 7 Manual.pdf" CACHE FILEPATH "PDF manual added to the installers")
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_CROSSCOMPILING)
-    add_custom_target(Skyloom7_Installer
-        COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/installer/linux/package.sh" "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}"
-                "${PROJECT_VERSION}" "${CMAKE_CURRENT_BINARY_DIR}/installer" "${SKYLOOM7_MANUAL}"
-        DEPENDS Skyloom7_VST3 Skyloom7_CLAP Skyloom7_IRPack
-        VERBATIM)
-elseif(APPLE)
-    add_custom_target(Skyloom7_Installer
-        COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/installer/macos/build-pkg.sh" "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}"
-                "${PROJECT_VERSION}" "${CMAKE_CURRENT_BINARY_DIR}/installer" "${SKYLOOM7_MANUAL}"
-        DEPENDS Skyloom7_VST3 Skyloom7_CLAP Skyloom7_AU Skyloom7_IRPack
-        VERBATIM)
-elseif(WIN32)
-    find_program(SKYLOOM7_ISCC iscc PATHS "C:/Program Files (x86)/Inno Setup 6" "C:/Program Files/Inno Setup 6")
-    if(SKYLOOM7_ISCC)
-        add_custom_target(Skyloom7_Installer
-            COMMAND "${SKYLOOM7_ISCC}" "/DVersion=${PROJECT_VERSION}" "/DSourceDir=${CMAKE_CURRENT_SOURCE_DIR}"
-                    "/DBuildDir=${CMAKE_CURRENT_BINARY_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/installer/windows/Skyloom7.iss"
-            DEPENDS Skyloom7_VST3 Skyloom7_CLAP Skyloom7_IRPack
-            VERBATIM)
-    endif()
-endif()

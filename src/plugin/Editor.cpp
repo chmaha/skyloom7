@@ -352,7 +352,17 @@ double SkyloomEditor::sampleRate() const { return proc.getSampleRate() > 0 ? pro
 
 void SkyloomEditor::setCursorHidden (bool hidden)
 {
-    if (dragSource) dragSource->enableUnboundedMouseMovement (hidden, false);
+    if (dragSource == nullptr) return;
+    if (hidden)
+    {
+        hiddenAt = dragSource->getScreenPosition();
+        cursorHidden = true;
+        dragSource->enableUnboundedMouseMovement (true, false);
+        return;
+    }
+    dragSource->enableUnboundedMouseMovement (false, false);
+    if (cursorHidden) dragSource->setScreenPosition (hiddenAt);
+    cursorHidden = false;
 }
 
 void SkyloomEditor::requestSize (int w, int h)

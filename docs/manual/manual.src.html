@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Skyloom 7 User Manual</title>
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+
+<section class="cover">
+  <svg class="sky" viewBox="0 0 210 297" aria-hidden="true">
+    <g fill="#ff8f85">
+      <circle cx="18" cy="24" r=".35" opacity=".5"/><circle cx="44" cy="58" r=".3" opacity=".4"/><circle cx="70" cy="16" r=".4" opacity=".45"/>
+      <circle cx="96" cy="44" r=".3" opacity=".35"/><circle cx="12" cy="90" r=".3" opacity=".35"/><circle cx="196" cy="96" r=".35" opacity=".4"/>
+      <circle cx="120" cy="12" r=".3" opacity=".4"/><circle cx="186" cy="20" r=".3" opacity=".45"/><circle cx="34" cy="128" r=".25" opacity=".3"/>
+      <circle cx="160" cy="118" r=".3" opacity=".3"/>
+    </g>
+    <g fill="#ff8f85" opacity=".75" transform="translate(140 22) scale(1.9)">
+      <circle cx="15" cy="14" r="1.25"/><circle cx="5" cy="13" r=".85"/><circle cx="7.5" cy="19.5" r=".7"/><circle cx="23" cy="9" r=".95"/>
+      <circle cx="27" cy="17" r=".75"/><circle cx="20" cy="22.5" r=".9"/><circle cx="13" cy="26" r=".65"/>
+    </g>
+  </svg>
+  <div class="eyebrow">User Manual &middot; Version @VERSION@</div>
+  <h1>Skyloom 7</h1>
+  <p class="sub">Convolution Reverb</p>
+  <p class="tag">134 true stereo programs captured from hardware reverb, rebuilt to any decay, shaped with a full set of advanced controls and a Master Equaliser, with surround up to 9.1.6. Free and open source.</p>
+  <img src="../img/ember/hero.webp" alt="Skyloom 7">
+  <div class="foot"><span>VST3 &middot; CLAP &middot; AU</span><span>Linux &middot; Windows &middot; macOS</span></div>
+</section>
+
+<section class="toc">
+  <h1>Contents</h1>
+  <ol>
+    <li><a href="#intro">1 Introduction</a></li>
+    <li><a href="#install">2 Installation</a></li>
+    <li><a href="#window">3 The main window</a></li>
+    <li class="sub"><a href="#header">3.1 Header and program display</a></li>
+    <li class="sub"><a href="#early">3.2 Early</a></li>
+    <li class="sub"><a href="#late">3.3 Late Tail</a></li>
+    <li class="sub"><a href="#output">3.4 Output</a></li>
+    <li class="sub"><a href="#levels">3.5 Levels</a></li>
+    <li><a href="#programs">4 Programs</a></li>
+    <li><a href="#decay">5 Decay Time and the native decay</a></li>
+    <li><a href="#advanced">6 Advanced Controls</a></li>
+    <li class="sub"><a href="#t-decay">6.1 Decay</a></li>
+    <li class="sub"><a href="#t-early">6.2 Early</a></li>
+    <li class="sub"><a href="#t-echoes">6.3 Echoes</a></li>
+    <li class="sub"><a href="#t-tone">6.4 Tone</a></li>
+    <li class="sub"><a href="#t-motion">6.5 Motion</a></li>
+    <li class="sub"><a href="#t-dynamics">6.6 Dynamics</a></li>
+    <li class="sub"><a href="#t-space">6.7 Space</a></li>
+    <li class="sub"><a href="#t-options">6.8 Options</a></li>
+    <li><a href="#eq">7 Master Equaliser</a></li>
+    <li><a href="#surround">8 Surround</a></li>
+    <li class="sub"><a href="#layouts">8.1 Layouts and speaker rows</a></li>
+    <li class="sub"><a href="#propagation">8.2 Propagation and crossfeed</a></li>
+    <li class="sub"><a href="#surmeters">8.3 Surround meters and the wet mix</a></li>
+    <li><a href="#themes">9 Themes</a></li>
+    <li><a href="#tips">10 Tips and shortcuts</a></li>
+    <li><a href="#credits">11 Credits and licences</a></li>
+  </ol>
+</section>
+
+<h1 id="intro"><span class="num">1</span> Introduction</h1>
+<p class="lede">Skyloom 7 is a free, open source true stereo and surround convolution reverb. It plays real captures of a classic hardware reverb and lets you reshape them instead of only playing them back.</p>
+<p>The impulse responses are Samplicity's M7 library: 134 programs in six categories, each recorded as a true stereo response (left into left and right, right into left and right) and as a separate mono-to-stereo response. A program you have just loaded plays the capture exactly as it was recorded. From there you can:</p>
+<ul>
+  <li>rebuild the response to any decay time from 0.2 to 30 seconds, with separate low and high multipliers and five rebuild modes;</li>
+  <li>balance the early reflections against the tail, borrow early reflections from another program, and filter each part;</li>
+  <li>add a very-low-frequency reverb layer with its own decay time, echo voices, tone shelves, modulation and Smooth;</li>
+  <li>gate the reverb, duck it from the input or a sidechain, model a hall and place the source at a distance;</li>
+  <li>finish with a five-band Master Equaliser on the reverb;</li>
+  <li>run it on a surround bus up to 9.1.6, where every speaker pair gets its own decorrelated reverb.</li>
+</ul>
+<p>Convolution runs in real time with zero latency, using about 1 to 2&nbsp;% of one modern CPU core per instance in stereo. When a change needs a new response (a new decay time, a multiplier or an early pattern), it is built in the background and crossfaded in, so the audio never stops.</p>
+<h2>Formats and systems</h2>
+<table>
+  <tr><th>System</th><th>Formats</th><th>Notes</th></tr>
+  <tr><td>Linux</td><td>VST3, CLAP</td><td>x86-64</td></tr>
+  <tr><td>Windows</td><td>VST3, CLAP</td><td>64-bit Windows 10 and 11</td></tr>
+  <tr><td>macOS</td><td>VST3, CLAP, AU</td><td>Universal: Apple silicon and Intel, macOS 10.15 or later</td></tr>
+</table>
+<div class="aside">Skyloom 7 builds on Concert7 by pschopen, which provides the convolution engine, decay rebuilding and most of the advanced DSP. The interface, the post-chain (VLF layer, tone, gate, width, Master Equaliser) and surround come from the earlier Skyloom 7. Chapter 11 lists every component and its licence.</div>
+
+<h1 id="install"><span class="num">2</span> Installation</h1>
+<p>Each installer carries the plugins and one impulse-response pack, <code>Skyloom7.irpack</code> (about 120&nbsp;MB), which every plugin format on the computer shares. Download the installer for your system from the releases page: <a href="https://github.com/chmaha/skyloom7/releases">github.com/chmaha/skyloom7/releases</a>.</p>
+<table>
+  <tr><th>System</th><th>Plugins</th><th>Impulse responses</th></tr>
+  <tr><td>Linux, per user</td><td><code>~/.vst3</code>, <code>~/.clap</code></td><td><code>~/.local/share/Skyloom 7</code></td></tr>
+  <tr><td>Linux, all users</td><td><code>/usr/lib/vst3</code>, <code>/usr/lib/clap</code></td><td><code>/usr/share/Skyloom 7</code></td></tr>
+  <tr><td>Windows</td><td><code>C:\Program Files\Common Files\VST3</code>, <code>...\CLAP</code></td><td><code>C:\ProgramData\Skyloom 7</code></td></tr>
+  <tr><td>macOS</td><td><code>~/Library/Audio/Plug-Ins/VST3</code>, <code>CLAP</code>, <code>Components</code></td><td><code>~/Library/Application Support/Skyloom 7</code></td></tr>
+</table>
+<h2>Linux</h2>
+<p>Open a terminal in the download folder and run <code>sh Skyloom7-@VERSION@-linux-x86_64.sh</code>. Add <code>--system</code> (with <code>sudo</code>) to install for every user, and <code>--uninstall</code> (with or without <code>--system</code>) to remove Skyloom 7 again.</p>
+<h2>Windows</h2>
+<p>Run <code>Skyloom7-@VERSION@-windows-x64.exe</code> and choose the formats you want. The installer is not signed, so Windows may show "Windows protected your PC": choose <b>More info</b>, then <b>Run anyway</b>. Remove Skyloom 7 from <b>Settings &rarr; Apps</b>.</p>
+<h2>macOS</h2>
+<p>Unzip <code>Skyloom7-@VERSION@-macos.zip</code> and open <b>Install Skyloom 7.command</b> in the folder. The first time, macOS may refuse to open a downloaded script: right-click it, choose <b>Open</b>, then <b>Open</b> again. It installs the VST3, CLAP and Audio Unit into your user Library and the impulse responses into Application Support. To remove Skyloom 7, delete the three Skyloom 7 plugins and the <code>Skyloom 7</code> folder in <code>~/Library/Application Support</code>.</p>
+<h2>Where Skyloom 7 looks for the impulse responses</h2>
+<p>The first match wins: the <code>SKYLOOM7_IR</code> environment variable (a <code>Skyloom7.irpack</code> or a folder of the original FLAC files), next to the plugin, then the folders in the table above and their system-wide equivalents (<code>/usr/local/share</code> and <code>/usr/share</code> on Linux, <code>/Library/Application Support</code> on macOS, <code>%PROGRAMDATA%</code> and <code>%APPDATA%</code> on Windows). If none of these holds the impulse responses, Skyloom 7 has no programs to play.</p>
+
+<h1 id="window"><span class="num">3</span> The main window</h1>
+<p>The window reads from left to right like the signal: early reflections, the late tail, the output stage and the meters. The bar along the bottom opens the Advanced Controls and the Master Equaliser. Drag the corner of the window to resize it.</p>
+<figure class="annotated">
+  <img src="../img/ember/main.webp" alt="Annotated main window">
+@MARKS@
+</figure>
+<ol class="legend">
+  <li><span class="n">1</span><div><b>Category</b>Click for the category menu.</div></li>
+  <li><span class="n">2</span><div><b>Program</b>Click for the programs in the category.</div></li>
+  <li><span class="n">3</span><div><b>Previous / next</b>Step through every program.</div></li>
+  <li><span class="n">4</span><div><b>Theme</b>Choose one of six colour themes.</div></li>
+  <li><span class="n">5</span><div><b>Pre-delay</b>Delay before the reverb.</div></li>
+  <li><span class="n">6</span><div><b>Pattern</b>Early reflections from another program.</div></li>
+  <li><span class="n">7</span><div><b>Early / Late</b>Balance of reflections and tail.</div></li>
+  <li><span class="n">8</span><div><b>Decay Time</b>Rebuilds the response to a new decay.</div></li>
+  <li><span class="n">9</span><div><b>VLF Time</b>Decay of the very-low-frequency layer.</div></li>
+  <li><span class="n">10</span><div><b>Very Low Freq</b>Level of the VLF layer.</div></li>
+  <li><span class="n">11</span><div><b>Mix</b>Dry / reverb balance.</div></li>
+  <li><span class="n">12</span><div><b>Lock</b>Keep the output controls on program change.</div></li>
+  <li><span class="n">13</span><div><b>Level, Width</b>Reverb level and stereo width.</div></li>
+  <li><span class="n">14</span><div><b>Output</b>Level of the whole output.</div></li>
+  <li><span class="n">15</span><div><b>Levels</b>Input, reverb, VLF and output meters.</div></li>
+  <li><span class="n">16</span><div><b>Advanced Controls</b>Opens the advanced pages.</div></li>
+  <li><span class="n">17</span><div><b>Expand / collapse</b>Shows or hides the panel.</div></li>
+  <li><span class="n">18</span><div><b>Master Equaliser</b>Opens the EQ; the power icon switches it.</div></li>
+</ol>
+
+<h2 id="header">3.1 Header and program display</h2>
+<p>The display shows the category on the left and the program on the right. Click the category for a menu of the six categories, or the program name for every program in the current category. The arrows either side step to the previous or next program across all categories. The theme pill on the right picks the colour theme (chapter 9); each instance saves its own theme with the project.</p>
+
+<h2 id="early">3.2 Early</h2>
+<table class="r">
+  <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
+  <tr><td>Pre-delay</td><td>0 to 500 ms</td><td>Delay before the reverb, reflections included. Pre-delay Sync on the Early page locks it to the host tempo.</td></tr>
+  <tr><td>Pattern</td><td>Preset, 1 to 32</td><td>Replaces the early reflections with those of another program while keeping this program's tail. Preset plays the program's own reflections.</td></tr>
+  <tr><td>Early / Late</td><td>Late off &hellip; As Recorded &hellip; Early off</td><td>Left of centre lowers the tail (to Off at the far left), right of centre lowers the early reflections. The centre, As Recorded, plays both at their recorded levels. Double-click to return to the centre.</td></tr>
+</table>
+
+<h2 id="late">3.3 Late Tail</h2>
+<table class="r">
+  <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
+  <tr><td>Decay Time</td><td>0.2 to 30 s</td><td>Rebuilds the response to this reverb time (chapter 5). Double-click to return to the program's own decay.</td></tr>
+  <tr><td>VLF Time</td><td>0.5 to 20 s</td><td>Decay time of the very-low-frequency layer.</td></tr>
+  <tr><td>Very Low Freq</td><td>Off to +12 dB</td><td>Level of a separate very-low-frequency reverb layer that adds weight and bloom below the tail. Off by default.</td></tr>
+</table>
+
+<h2 id="output">3.4 Output</h2>
+<table class="r">
+  <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
+  <tr><td>Mix</td><td>0 to 100&nbsp;%</td><td>Balance between dry signal and reverb on a smooth law: the louder side stays at unity and the other fades in, so 50&nbsp;% is dry and reverb both at full level.</td></tr>
+  <tr><td>Lock</td><td>on / off</td><td>When closed, Mix, Level, Width and Output keep their settings when you change program. On by default.</td></tr>
+  <tr><td>Level</td><td>&minus;48 to +24 dB</td><td>Level of the reverb.</td></tr>
+  <tr><td>Width</td><td>0 to 100&nbsp;%</td><td>Stereo width of the reverb, from mono to the full width of the capture.</td></tr>
+  <tr><td>Output</td><td>&minus;24 to +12 dB</td><td>Level of the whole plugin output, dry and reverb.</td></tr>
+</table>
+
+<h2 id="levels">3.5 Levels</h2>
+<p>Four meters on one dB scale (&minus;60 to +6 dB): IN (the input), REVERB (the wet signal after the tone, width, gate, ducker and Master Equaliser), VLF (the very-low-frequency layer) and OUT (the plugin output). On a surround track the card changes into meters per speaker row (chapter 8.3).</p>
+
+<h1 id="programs"><span class="num">4</span> Programs</h1>
+<table class="cats">
+  <tr><th>Category</th><th>Programs</th><th>Character</th></tr>
+  <tr><td>Halls</td><td>27</td><td>Concert and recital halls, from intimate to vast, with long, even tails.</td></tr>
+  <tr><td>Rooms</td><td>35</td><td>Studios, live rooms and everyday rooms, small to large.</td></tr>
+  <tr><td>Plates</td><td>23</td><td>Plate reverbs with a fast build-up and a smooth tail.</td></tr>
+  <tr><td>Chambers</td><td>17</td><td>Dense, bright chamber sounds for vocals and drums.</td></tr>
+  <tr><td>Spaces</td><td>17</td><td>Churches, arenas and other large or unusual spaces.</td></tr>
+  <tr><td>Ambiences</td><td>15</td><td>Short, subtle room sound without an obvious tail.</td></tr>
+</table>
+<h2>Changing program</h2>
+<p>A new program starts as its capture: its own decay, its own early reflections, both parts at their recorded levels, and every advanced control at its start value. Some controls can keep their settings instead:</p>
+<ul>
+  <li><b>Lock</b> keeps the output group (Mix, Level, Width, Output). It is closed by default.</li>
+  <li><b>Keep On Preset</b> on the Options page chooses every group that keeps its settings, for example the Master Equaliser or the dynamics. The choice is shared by every instance of Skyloom 7.</li>
+  <li>Surround settings belong to the session and never change with the program.</li>
+</ul>
+<h2>True stereo and mono to stereo</h2>
+<p>Every program has two captures. The true stereo capture (Input: True Stereo, the default) keeps the left and right inputs apart, each feeding both outputs as in the hardware. The mono-to-stereo capture (Input: Mono to Stereo) is the hardware fed from one input; it suits mono sources and gives a slightly different spread. No Crossfeed sends each input only to its own side.</p>
+
+<h1 id="decay"><span class="num">5</span> Decay Time and the native decay</h1>
+<p>Each program's capture has its own reverb time. Skyloom 7 measures it the standard way, as the ISO 3382 T<sub>mid</sub>: the mean decay of the 500 Hz and 1 kHz octaves. That is the value Decay Time shows when a program loads, and what a double-click on the knob returns to.</p>
+<p>Turn Decay Time and the response is rebuilt, not time-stretched: its energy is reshaped band by band so it dies away at the new rate, with the same early reflections and the same tone. Decay Mode on the Decay page chooses how:</p>
+<table class="modes">
+  <tr><th>Decay Mode</th><th>What it does</th></tr>
+  <tr><td>Sabine (natural)</td><td>Every band changes as it would in a real room made larger or more reverberant. The most natural choice and the default.</td></tr>
+  <tr><td>Proportional (brilliant)</td><td>Every band is scaled by the same factor, so high frequencies keep more of their length.</td></tr>
+  <tr><td>Sabine, constant level</td><td>As Sabine, but the reverb level stays the same however long the decay.</td></tr>
+  <tr><td>Stretch (room size)</td><td>Behaves like a change of room size, early reflections included.</td></tr>
+  <tr><td>Original (0.1.0-beta)</td><td>The rebuild of Concert7's first release, kept for older projects.</td></tr>
+</table>
+<p>Low Mult and High Mult on the Decay page lengthen or shorten the low and high bands against Decay Time (0.2 to 4&times;), with crossovers set by Low Freq and High Freq. The Hall Model on the Space page sets the decay from a hall's volume and absorption instead.</p>
+<div class="aside">A rebuild takes a fraction of a second and happens in the background; the old response keeps playing until the new one crossfades in. While a program is at its native decay with neutral multipliers, it plays the original capture.</div>
+
+<h1 id="advanced"><span class="num">6</span> Advanced Controls</h1>
+<p>Click <b>Advanced Controls</b> (or the arrow in the middle of the bottom bar) to open the panel, then pick a page from the row of tabs. The Surround page has controls only on a surround track.</p>
+
+<h2 id="t-decay">6.1 Decay</h2>
+<figure class="panel"><img src="../img/ember/panel-decay.webp" alt="Decay page"></figure>
+<table class="r">
+  <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
+  <tr><td>Decay Mode</td><td>five modes</td><td>How a new Decay Time reshapes the response (chapter 5).</td></tr>
+  <tr><td>Low Freq</td><td>80 Hz to 4.8 kHz</td><td>Crossover of the low decay band.</td></tr>
+  <tr><td>Low Mult</td><td>0.2 to 4&times;</td><td>Decay of the low band relative to Decay Time.</td></tr>
+  <tr><td>High Freq</td><td>200 Hz to 16 kHz</td><td>Crossover of the high decay band.</td></tr>
+  <tr><td>High Mult</td><td>0.2 to 4&times;</td><td>Decay of the high band relative to Decay Time.</td></tr>
+</table>
+
+<h2 id="t-early">6.2 Early</h2>
+<figure class="panel"><img src="../img/ember/panel-early.webp" alt="Early page"></figure>
+<table class="r">
+  <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
+  <tr><td>Early Roll-off</td><td>80 Hz to Off</td><td>High cut on the early reflections.</td></tr>
+  <tr><td>Late Roll-off</td><td>80 Hz to Off</td><td>High cut on the tail.</td></tr>
+  <tr><td>Pre-delay Sync</td><td>on / off</td><td>Locks the pre-delay to the host tempo.</td></tr>
+  <tr><td>Pre-delay Note</td><td>1/64 to 1/2</td><td>Note value of the synced pre-delay, including dotted and triplet values.</td></tr>
+</table>
+
+<h2 id="t-echoes">6.3 Echoes</h2>
+<figure class="panel"><img src="../img/ember/panel-echoes.webp" alt="Echoes page"></figure>
+<table class="r">
+  <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
+  <tr><td>Echo Level</td><td>Off to 0 dB</td><td>Level of echo voices that feed the reverb.</td></tr>
+  <tr><td>Echo Time</td><td>100 to 1000 ms</td><td>Spacing of the echo voices.</td></tr>
+  <tr><td>Echo Sync, Echo Note</td><td>1/64 to 1/2</td><td>Locks the echo time to the host tempo.</td></tr>
+</table>
+
+<h2 id="t-tone">6.4 Tone</h2>
+<figure class="panel"><img src="../img/ember/panel-tone.webp" alt="Tone page"></figure>
+<table class="r">
+  <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
+  <tr><td>Low Shelf, Low Gain</td><td>20 Hz to 2 kHz, &plusmn;18 dB</td><td>Low shelf on the reverb.</td></tr>
+  <tr><td>High Shelf, High Gain</td><td>1 to 20 kHz, &plusmn;18 dB</td><td>High shelf on the reverb.</td></tr>
+</table>
+
+<h2 id="t-motion">6.5 Motion</h2>
+<figure class="panel"><img src="../img/ember/panel-motion.webp" alt="Motion page"></figure>
+<table class="r">
+  <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
+  <tr><td>Motion</td><td>Drift, Chorus, Drift + Chorus, Vibrato</td><td>Modulation type. Drift slowly moves the tail like air in a real room and is the most natural.</td></tr>
+  <tr><td>Depth</td><td>0 to 100&nbsp;%</td><td>Amount of modulation; 0 is static.</td></tr>
+  <tr><td>Rate</td><td>0.05 to 4 Hz</td><td>Speed of the modulation.</td></tr>
+</table>
+
+<h2 id="t-dynamics">6.6 Dynamics</h2>
+<figure class="panel"><img src="../img/ember/panel-dynamics.webp" alt="Dynamics page"></figure>
+<table class="r">
+  <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
+  <tr><td>Gate</td><td>Off to 100&nbsp;%</td><td>How hard quiet input closes the reverb.</td></tr>
+  <tr><td>Gate Attack</td><td>1 to 500 ms</td><td>How fast the gate opens.</td></tr>
+  <tr><td>Gate Release</td><td>10 ms to 2 s</td><td>How fast the gate closes.</td></tr>
+  <tr><td>Duck</td><td>Off to &minus;40 dB</td><td>How far the reverb dips while the input plays.</td></tr>
+  <tr><td>Threshold</td><td>&minus;60 to 0 dB</td><td>Input level where ducking starts.</td></tr>
+  <tr><td>Duck Release</td><td>20 ms to 3 s</td><td>How fast the reverb returns after the input stops.</td></tr>
+  <tr><td>Duck Mode</td><td>Late, Wet</td><td>Late ducks the tail and VLF layer and leaves the early reflections; Wet ducks the whole reverb.</td></tr>
+  <tr><td>Sidechain</td><td>on / off</td><td>Ducks from the sidechain input instead of the main input.</td></tr>
+</table>
+
+<h2 id="t-space">6.7 Space</h2>
+<figure class="panel"><img src="../img/ember/panel-space.webp" alt="Space page"></figure>
+<table class="r">
+  <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
+  <tr><td>Hall Model</td><td>on / off</td><td>Sets the decay from the hall below instead of Decay Time.</td></tr>
+  <tr><td>Volume</td><td>150 to 50&nbsp;000 m&sup3;</td><td>Size of the modelled hall.</td></tr>
+  <tr><td>Absorption</td><td>0.03 to 0.9</td><td>Average absorption of the hall's surfaces.</td></tr>
+  <tr><td>Place Source</td><td>on / off</td><td>Places the source at a distance from the listener.</td></tr>
+  <tr><td>Distance</td><td>0.5 to 60 m</td><td>Source to listener; changes the direct to reverb balance and the arrival time.</td></tr>
+  <tr><td>Source Size</td><td>Off, 0.2 to 40 m</td><td>Width of the source; Off is a point.</td></tr>
+  <tr><td>Mic Distance</td><td>Off, 0.1 to 10 m</td><td>Spacing of the listening pair; Off is coincident.</td></tr>
+  <tr><td>Direct Highs</td><td>&plusmn;12 dB</td><td>Tone of the direct sound.</td></tr>
+  <tr><td>Direct Air</td><td>Off to 24 dB</td><td>Air absorption on the direct sound.</td></tr>
+  <tr><td>Direct Delay</td><td>0 to 250 ms</td><td>Delay of the direct sound.</td></tr>
+  <tr><td>Reverb Gap</td><td>0 to 100 ms</td><td>Extra delay of the reverb after the direct sound.</td></tr>
+</table>
+
+<h2 id="t-options">6.8 Options</h2>
+<figure class="panel"><img src="../img/ember/panel-options.webp" alt="Options page"></figure>
+<table class="r">
+  <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
+  <tr><td>Input</td><td>True Stereo, Mono to Stereo, No Crossfeed</td><td>Which capture plays and how the inputs feed it (chapter 4).</td></tr>
+  <tr><td>Smooth</td><td>Off to 100&nbsp;%</td><td>Evens out the grain of the tail.</td></tr>
+  <tr><td>IR Offset</td><td>&plusmn;5 s</td><td>Positive values start the response later (skipping its start), negative values add a gap before it.</td></tr>
+  <tr><td>Low CPU</td><td>on / off</td><td>Convolves in large blocks: less CPU, about 85 ms of latency (reported to the host).</td></tr>
+  <tr><td>Half Rate</td><td>on / off</td><td>Convolves at half the sample rate: less CPU, less top end. Useful at 88.2 kHz and above.</td></tr>
+  <tr><td>Keep On Preset</td><td>groups</td><td>Control groups that keep their settings when you change program, for every instance.</td></tr>
+</table>
+
+<h1 id="eq"><span class="num">7</span> Master Equaliser</h1>
+<p>Click <b>Master Equaliser</b> on the bottom bar to open it; the power icon beside it switches the whole equaliser on and off. It works on the reverb only, after every other stage, and each band has its own switch.</p>
+<figure class="panel"><img src="../img/ember/panel-eq.webp" alt="Master Equaliser"></figure>
+<table class="r">
+  <tr><th>Band</th><th>Range</th><th>What it does</th></tr>
+  <tr><td>Lo Cut</td><td>20 to 500 Hz</td><td>High-pass filter.</td></tr>
+  <tr><td>Low</td><td>40 Hz to 2 kHz, &plusmn;18 dB, Q 0.1 to 4</td><td>Shelf or bell, chosen with the two shape buttons.</td></tr>
+  <tr><td>Mid</td><td>200 Hz to 8 kHz, &plusmn;18 dB, Q 0.1 to 4</td><td>Bell.</td></tr>
+  <tr><td>High</td><td>1 to 16 kHz, &plusmn;18 dB, Q 0.1 to 4</td><td>Shelf or bell.</td></tr>
+  <tr><td>Hi Cut</td><td>2 to 20 kHz</td><td>Low-pass filter.</td></tr>
+</table>
+
+<h1 id="surround"><span class="num">8</span> Surround</h1>
+<p>Put Skyloom 7 on a track or bus with more than two channels and it becomes a surround reverb. Every speaker pair (front, wide, side, rear, height) gets its own true stereo reverb, and single speakers such as the centre get mono reverbs. Each plays its own decorrelated version of the program's response, with the same level, decay and tone, so the result is wide and enveloping and still folds down cleanly. The LFE channel passes through untouched.</p>
+<h2 id="layouts">8.1 Layouts and speaker rows</h2>
+<p>Supported outputs: LCR, quad, 5.0, 5.1, 6.0, 7.0, 7.1, 5.1.2, 5.0.4, 5.1.4, 7.0.2, 7.1.2, 7.0.4, 7.1.4, 7.0.6, 7.1.6, 9.0.4, 9.1.4, 9.0.6 and 9.1.6, in VST3 and CLAP (up to 16 channels). The input can be the same layout, a narrower one, stereo or mono. A mono source plays as a phantom centre in left and right, or from the centre speaker with Mono To Centre.</p>
+<p>The speakers are grouped in rows: <b>Front</b> (L, R), <b>Centre</b> (C), <b>Wide</b> (the wide pair of 9.x layouts), <b>Side</b> (the side pair of 7.x layouts), <b>Rear</b> (the surround pair of 5.x layouts, the rear pair of 7.x layouts) and <b>Height</b> (every overhead speaker). Each row has its own wet trim, delay and width (8.3).</p>
+<h2 id="propagation">8.2 Propagation and crossfeed</h2>
+<figure class="panel"><img src="../img/ember/panel-surround.webp" alt="Surround page"></figure>
+<p>Propagation decides how the reverb of each speaker pair spreads into the others, as sound would in a room. The amount is set by Crossfeed (Off to +3 dB) and the time it takes by Crossfeed Delay (0 to 100 ms).</p>
+<table class="modes">
+  <tr><th>Propagation</th><th>What it does</th></tr>
+  <tr><td>Full Surround</td><td>Every speaker pair feeds every other at the crossfeed level. The most enveloping.</td></tr>
+  <tr><td>True-Stereo Planes</td><td>Each pair is its own true stereo reverb, with no crossfeed between pairs.</td></tr>
+  <tr><td>True-Stereo Planes + LCR</td><td>As above, but the centre and the front pair feed each other.</td></tr>
+  <tr><td>All Except L/R</td><td>Each speaker feeds only the speakers on its own side; left and right never mix.</td></tr>
+  <tr><td>Clustered Natural</td><td>Crossfeed falls by 6 dB each time the distance between two pairs doubles, so neighbours mix most.</td></tr>
+  <tr><td>Clustered Strong</td><td>As Natural, falling by 12 dB per doubling: a tighter image.</td></tr>
+  <tr><td>Clustered Localise</td><td>Only neighbouring pairs feed each other.</td></tr>
+  <tr><td>Propagation Off</td><td>No crossfeed at all, and each speaker plays only the reverb of its own input side.</td></tr>
+</table>
+<table class="r">
+  <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
+  <tr><td>Feed Centre</td><td>on / off</td><td>The crossfeed also reaches the centre speaker. On by default.</td></tr>
+  <tr><td>Mono To Centre</td><td>on / off</td><td>A mono source plays from the centre speaker rather than a phantom centre in L and R.</td></tr>
+  <tr><td>Flip Side / Rear</td><td>on / off</td><td>Swaps the side and rear pairs, for hosts that order those channels the other way round.</td></tr>
+</table>
+<h2 id="surmeters">8.3 Surround meters and the wet mix</h2>
+<p>On a surround track the Levels card shows one meter per speaker row, with REVERB and VLF meters for all speakers below. The menu at the top of the card switches between five views: <b>Input</b> and <b>Output</b> meters per row, and <b>Wet Trim</b> (Off to +12 dB), <b>Wet Delay</b> (0 to 50 ms) and <b>Wet Width</b> (0 to 200&nbsp;%) per row as sliders. Width does not apply to the single centre speaker.</p>
+<figure><img src="../img/ember/main-surround.webp" alt="Output meters per speaker row"><figcaption>Output meters per speaker row on a 7.1.4 track.</figcaption></figure>
+<figure><img src="../img/ember/main-surround-wet.webp" alt="Wet Trim per speaker row"><figcaption>The Wet Trim view: one slider per speaker row.</figcaption></figure>
+
+<h1 id="themes"><span class="num">9</span> Themes</h1>
+<p>Six colour themes, chosen from the pill at the top right of the window. Each instance saves its theme with the project.</p>
+<div class="themegrid">
+  <figure><img src="../img/ember/main.webp" alt="Ember"><figcaption>Ember</figcaption></figure>
+  <figure><img src="../img/violet/main.webp" alt="Violet"><figcaption>Violet</figcaption></figure>
+  <figure><img src="../img/ocean/main.webp" alt="Ocean"><figcaption>Ocean</figcaption></figure>
+  <figure><img src="../img/midnight/main.webp" alt="Midnight"><figcaption>Midnight</figcaption></figure>
+  <figure><img src="../img/rose/main.webp" alt="Rose"><figcaption>Rose</figcaption></figure>
+  <figure><img src="../img/copper/main.webp" alt="Copper"><figcaption>Copper</figcaption></figure>
+</div>
+
+<h1 id="tips"><span class="num">10</span> Tips and shortcuts</h1>
+<h2>Mouse</h2>
+<ul>
+  <li><b>Drag</b> a knob up or down; the pointer hides while you drag and comes back where it started.</li>
+  <li>Hold <b>Ctrl</b> (<b>Cmd</b> on macOS) while dragging or turning the wheel for fine adjustment.</li>
+  <li>The <b>mouse wheel</b> over a knob or slider changes it in small steps.</li>
+  <li><b>Double-click</b> a control to reset it. On Decay Time that is the program's own decay.</li>
+  <li><b>Hover</b> over any control for a moment to see what it does.</li>
+</ul>
+<h2>Getting a reverb to sit</h2>
+<ul>
+  <li>On a send, set Mix to 100&nbsp;% and balance with the send level; leave the Lock closed so programs keep that setting.</li>
+  <li>Use Pre-delay of 10 to 30 ms to keep a voice or instrument clear of its reverb, or sync it to the tempo.</li>
+  <li>Cut lows with the Master Equaliser's Lo Cut (100 to 200 Hz) to keep a mix clean, and add the Very Low Freq layer only where you want bloom.</li>
+  <li>Duck Mode Late with a few dB of Duck keeps the early reflections around a vocal while the tail stays out of the way.</li>
+  <li>A touch of Drift in Motion brings a long, static tail to life.</li>
+  <li>Low CPU or Half Rate help when many instances run at high sample rates.</li>
+</ul>
+
+<h1 id="credits"><span class="num">11</span> Credits and licences</h1>
+<p>Skyloom 7 is free software: you can redistribute it and modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It is distributed in the hope that it will be useful, but without any warranty; without even the implied warranty of merchantability or fitness for a particular purpose. The source code is at <a href="https://github.com/chmaha/skyloom7">github.com/chmaha/skyloom7</a>.</p>
+<ul>
+  <li><b>Concert7</b> by pschopen, GPL-3.0-or-later: convolution engine, decay rebuilding, early patterns, echoes, modulation, Smooth, ducker, Space page. <a href="https://github.com/pschopen/concert7">github.com/pschopen/concert7</a></li>
+  <li><b>Samplicity M7 impulse responses</b>, in the FLAC edition by x42. Samplicity's terms: the library is free, and the impulse responses may not be included in any commercial product. Skyloom 7 is free.</li>
+  <li><b>FFTConvolver</b> and <b>AudioFFT</b> by HiFi-LoFi, MIT licence; AudioFFT's fallback FFT is based on Takuya Ooura's routines.</li>
+  <li><b>JUCE</b> 8, used under the AGPL-3.0; <b>clap-juce-extensions</b> and the <b>CLAP</b> SDK, MIT licence.</li>
+  <li><b>stb_truetype</b> by Sean Barrett, public domain or MIT.</li>
+  <li>Fonts <b>Fira Sans</b>, <b>Doto</b>, <b>Liberation Sans</b> and <b>League Spartan</b> (the title lettering), SIL Open Font License 1.1.</li>
+  <li>The interface, post-chain and surround come from the earlier Skyloom 7 by chmaha. Claude generated some of this code.</li>
+</ul>
+<p class="muted">VST is a registered trademark of Steinberg Media Technologies GmbH. Audio Unit and macOS are trademarks of Apple Inc. All other names belong to their owners and are used only to describe compatibility and sources. Every installer carries the full licence texts.</p>
+</body>
+</html>

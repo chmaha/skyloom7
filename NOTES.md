@@ -25,12 +25,27 @@ Lookup, first hit wins (Shared::irLocations): SKYLOOM7_IR (a pack file or a fold
 
 ## Installers
 
-    cmake --build build --target Skyloom7_Installer
+All three are built on Linux by `installer/release.sh` into build/installer, from these build folders:
 
-- Linux (tested): installer/linux, a self-extracting build/installer/Skyloom7-<version>-linux-<arch>.sh (plain tar payload). Default per user: ~/.vst3, ~/.clap, ~/.local/share/Skyloom 7; `--system` (root): /usr/lib/vst3, /usr/lib/clap, /usr/share/Skyloom 7; `--uninstall [--system]`.
-- macOS (untested): installer/macos/build-pkg.sh + distribution.xml, productbuild .pkg with VST3 / CLAP / AU choices into /Library/Audio/Plug-Ins/*, pack into /Library/Application Support/Skyloom 7. Unsigned unless SKYLOOM7_INSTALLER_IDENTITY is set; notarisation not done.
-- Windows (untested, the MSVC build itself is untested): installer/windows/Skyloom7.iss for Inno Setup 6, VST3 / CLAP into Common Files, pack into %PROGRAMDATA%\Skyloom 7.
-- All copy LICENSE, THIRD_PARTY_NOTICES.md, the Samplicity README and docs/Skyloom 7 Manual.pdf if present.
+    cmake --build build --target Skyloom7_IRPack                                  # the pack, from resources/ir
+    cmake -S . -B build/linux -G Ninja -DCMAKE_BUILD_TYPE=Release -DSKYLOOM7_DEV_IR=OFF
+    cmake -S . -B build/win64 -G "Unix Makefiles" -DCMAKE_TOOLCHAIN_FILE=$PWD/cmake/clang-cl-xwin.cmake -DCMAKE_BUILD_TYPE=Release -DSKYLOOM7_DEV_IR=OFF
+    PATH=~/osxcross/target/bin:$PATH arm64-apple-darwin23.5-cmake -S . -B build/mac-arm64 -DCMAKE_BUILD_TYPE=Release -DSKYLOOM7_DEV_IR=OFF -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+    PATH=~/osxcross/target/bin:$PATH x86_64-apple-darwin23.5-cmake -S . -B build/mac-x86_64 -DCMAKE_BUILD_TYPE=Release -DSKYLOOM7_DEV_IR=OFF -DCMAKE_OSX_DEPLOYMENT_TARGET=10.15
+    (build Skyloom7_VST3 Skyloom7_CLAP, plus Skyloom7_AU on macOS; build the osxcross folders with the same <triple>-cmake --build, or a CMake re-run loses the toolchain)
+    sh installer/release.sh
+
+- Cross builds need juceaide built natively first in <build>/libs/JUCE/tools (env -i PATH=/usr/bin:/bin cmake -S libs/JUCE -B <build>/libs/JUCE/tools -DJUCE_BUILD_HELPER_TOOLS=ON -DCMAKE_BUILD_TYPE=Custom, then build juceaide). Cross builds skip LTO and the VST3 manifest; macOS links src/plugin/MacAvailability.c. Recipe from ../hexaverb.
+- Linux: self-extracting .sh (installer/linux/install.sh + tar payload). Per user ~/.vst3, ~/.clap, ~/.local/share/Skyloom 7; `--system` /usr/lib/vst3, /usr/lib/clap, /usr/share/Skyloom 7; `--uninstall`. Tested.
+- Windows: NSIS (installer/windows/Skyloom7.nsi, makensis runs natively). Common Files VST3 / CLAP, %PROGRAMDATA%\Skyloom 7, uninstaller registered. Tested under Wine: files land, the VST3 finds the pack and lists all programs, renders (old hexaverb tools/vst3capture.cpp built with mingw against sfizz's full VST3 SDK headers).
+- macOS: universal (lipo), ad-hoc signed with rcodesign, shipped as a zip with `Install Skyloom 7.command` (to ~/Library/Audio/Plug-Ins and ~/Library/Application Support/Skyloom 7, clears quarantine). No .pkg: needs mkbom (bomutils), not installed. Not tested on a Mac. No notarisation, no Authenticode.
+- All carry LICENSE.txt, THIRD_PARTY_NOTICES.md, the Samplicity README, licences/ and the manual. release.sh refuses private builds.
+
+## Website and manual
+
+- GitHub Pages from main /docs: docs/index.html, css/, js/ (theme switcher), fonts/ (WOFF2 subsets of the repo fonts), img/<theme>/*.webp. Adapted from ../hexaverb/site. README and the repo About link https://chmaha.github.io/skyloom7/.
+- `python3 tools/site_shots.py` renders every theme at 1.5x with `Skyloom7Dev gui --scale 1.5 --theme N` and writes the WebP screenshots (needs Pillow). The `readme` shot (Master EQ on) is also docs/img/skyloom7.png for the README. The gui click checks fail at --scale 1.5 (clicks are in 1x coordinates); the shots are fine.
+- Manual: docs/manual/manual.src.html + manual.css -> `WEASYPRINT=<path> sh tools/manual.sh` -> docs/Skyloom7-Manual.pdf (20 pages). @VERSION@ from CMakeLists, tour markers copied from docs/index.html.
 
 ## Build and checks
 
@@ -59,3 +74,4 @@ Lookup, first hit wins (Shared::irLocations): SKYLOOM7_IR (a pack file or a fold
 - The sidechain bus accepts any width (only its first two channels are read). REAPER asks for a surround sidechain beside a surround main bus; refusing it kept the plugin stereo (VST3), and the unmodified CLAP patch gave no surround configs at all with a second input bus. Hosted checks now request the sidechain at the main width. A minimal CLAP host for this (port configs, configurable ports, offline render) was written in the session scratchpad; not kept in the repo.
 - Distance works on the dry/wet ratio: readDirectSettings turns Mix into the linear-law mix with the same ratio (mixToRatioMix), Concert7's distance model runs on that, and the output plays it back through the Smooth law (ratioMixToMix). So switching Distance on at its reference distance changes nothing (checked by the plugin command).
 - 2026-12-09 native decay = ISO 3382 T mid (user-approved). Concert7's geometric mean of 500 Hz-2 kHz read low on rooms whose highs die early (West Church 4.55 s vs T30 mid 5.00 s). Now within 3 % of the measured T30 mid on average over the 134 programs; the outliers are curved decays (Europa, Hillside, Bass XXL, Redwood Valley, gated) where any single figure depends on the range. Seventh Heaven shows the M7 program's own Decay setting (manual p. 12: Medium Chamber 1.25 s, sampled times are multiples of it), not a measurement; our Medium Chamber measures T30 mid 1.24 s, native 1.27 s. Golden baseline re-recorded after this change.
+- 2026-12-09 convolver: FFTConvolver (as in Concert7, tail on a background thread) vs zita-convolver 4.0 (x42's engine), true stereo, 48 kHz, % of one Ryzen 7 5800X core, blocks 64 / 256 / 1024: Studio A 2.3 s 1.86 / 1.17 / 0.84 vs 1.47 / 1.02 / 0.71; Large Hall 3.9 s 1.95 / 1.24 / 0.92 vs 1.65 / 1.22 / 0.94; West Church 6.7 s 2.07 / 1.35 / 1.02 vs 2.12 / 1.61 / 1.35. No clear winner, FFTConvolver kept. Both are exact convolution (Skyloom's engine is -81 to -83 dB from direct convolution, the conv check).

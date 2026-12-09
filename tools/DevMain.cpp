@@ -668,7 +668,7 @@ int cmdVst3 (const String& path, double rate, int block)
 
 namespace
 {
-int cmdGui (const File& outDir, double rate, int block)
+int cmdGui (const File& outDir, double rate, int block, int theme, float shotScale)
 {
     MessageManager::getInstance();
     int failures = 0;
@@ -696,10 +696,11 @@ int cmdGui (const File& outDir, double rate, int block)
     ed->tick();
     outDir.createDirectory();
     auto& gui = ed->getGui();
+    if (theme > 0) gui.setTheme (theme);
     auto shot = [&] (const String& name) {
         noise (4);
         ed->tick();
-        auto img = ed->createComponentSnapshot (ed->getLocalBounds(), true, 1.0f);
+        auto img = ed->createComponentSnapshot (ed->getLocalBounds(), true, shotScale);
         auto file = outDir.getChildFile (name + ".png");
         file.deleteFile();
         FileOutputStream os (file);
@@ -756,11 +757,12 @@ int cmdGui (const File& outDir, double rate, int block)
         feed (40);
         std::unique_ptr<skyloom::SkyloomEditor> se (dynamic_cast<skyloom::SkyloomEditor*> (sp.createEditor()));
         auto& sg = se->getGui();
+        if (theme > 0) sg.setTheme (theme);
         auto sshot = [&] (const String& name) {
             feed (4);
             se->tick();
             se->setSize (sg.designWidth(), sg.designHeight());
-            auto img = se->createComponentSnapshot (se->getLocalBounds(), true, 1.0f);
+            auto img = se->createComponentSnapshot (se->getLocalBounds(), true, shotScale);
             auto file = outDir.getChildFile (name + ".png");
             file.deleteFile();
             FileOutputStream os (file);
@@ -817,6 +819,21 @@ int cmdGui (const File& outDir, double rate, int block)
         gui.devShow (true, 7);
         ed->setSize (gui.designWidth(), gui.designHeight());
         shot ("tab7-before");
+        setParam (proc, ParamID::decay, 2.6f);
+        setParam (proc, skyloom::SkyID::eqOn, 1.0f);
+        setParam (proc, skyloom::SkyID::eqLoCutOn, 1.0f);
+        setParam (proc, skyloom::SkyID::eqLoCutFreq, 80.0f);
+        setParam (proc, skyloom::SkyID::eqLowOn, 1.0f);
+        setParam (proc, skyloom::SkyID::eqLowShelf, 1.0f);
+        setParam (proc, skyloom::SkyID::eqLowGain, -3.0f);
+        setParam (proc, skyloom::SkyID::eqHighOn, 1.0f);
+        setParam (proc, skyloom::SkyID::eqHighShelf, 1.0f);
+        setParam (proc, skyloom::SkyID::eqHighGain, -4.5f);
+        setParam (proc, skyloom::SkyID::eqHighFreq, 6000.0f);
+        settle (proc, block, rate);
+        gui.devShow (true, 10);
+        ed->setSize (gui.designWidth(), gui.designHeight());
+        shot ("readme");
     }
     std::cout << (failures == 0 ? "gui checks passed" : "gui checks FAILED") << std::endl;
     return failures == 0 ? 0 : 1;
@@ -1372,7 +1389,7 @@ int main (int argc, char* argv[])
     if (cmd == "rt") { StringArray n; for (int i = 1; i < args.size(); ++i) n.add (args[i]); return cmdRt (n); }
     if (cmd == "golden") return cmdGolden (File::getCurrentWorkingDirectory().getChildFile (opt ("--out", "build/golden.f32")), opt ("--block", "512").getIntValue());
     if (cmd == "plugin") return cmdPlugin (rate, opt ("--block", "512").getIntValue());
-    if (cmd == "gui") return cmdGui (File::getCurrentWorkingDirectory().getChildFile (opt ("--out", "build/gui")), rate, opt ("--block", "512").getIntValue());
+    if (cmd == "gui") return cmdGui (File::getCurrentWorkingDirectory().getChildFile (opt ("--out", "build/gui")), rate, opt ("--block", "512").getIntValue(), opt ("--theme", "0").getIntValue(), opt ("--scale", "1").getFloatValue());
 
     std::cout << "skyloom7-dev plugin [--block n] | scan | check [--timings] [--threads n] | conv [--program id] [--block n]  [--ir dir] [--rate hz]"
               << std::endl;

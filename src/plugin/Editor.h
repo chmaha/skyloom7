@@ -72,6 +72,8 @@ private:
     juce::Image image;
     ambience::GuiInput in;
     juce::MouseInputSource* dragSource = nullptr;
+    juce::Point<float> hiddenAt;
+    bool cursorHidden = false;
     std::array<float, ambience::GuiMeters::kBase + ambience::GuiMeters::kNum> lastSeen {};
     int lastTheme = -1;
     bool lastLock = false;

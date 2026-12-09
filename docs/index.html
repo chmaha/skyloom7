@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skyloom 7 · free true stereo and surround convolution reverb</title>
+<meta name="description" content="Skyloom 7 is a free, open source true stereo and surround convolution reverb (VST3, CLAP, AU) with 134 hardware-reverb programs from Samplicity's M7 library, decay rebuilding, a Master Equaliser and surround up to 9.1.6.">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/site.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="cluster" viewBox="0 0 32 32">
+    <circle cx="15" cy="14" r="3.1" fill="currentColor"/><circle cx="5" cy="13" r="2.1" fill="currentColor"/>
+    <circle cx="7.5" cy="19.5" r="1.7" fill="currentColor"/><circle cx="23" cy="9" r="2.3" fill="currentColor"/>
+    <circle cx="27" cy="17" r="1.8" fill="currentColor"/><circle cx="20" cy="22.5" r="2.2" fill="currentColor"/>
+    <circle cx="13" cy="26" r="1.6" fill="currentColor"/>
+  </symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#"><svg class="mark7" aria-hidden="true"><use href="#cluster"/></svg><b>Skyloom 7</b><span>Convolution Reverb</span></a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#features">Features</a>
+      <a href="#tour">Tour</a>
+      <a href="#advanced">Advanced</a>
+      <a href="#programs">Programs</a>
+      <a href="#surround">Surround</a>
+      <a href="#download">Download</a>
+    </nav>
+    <div class="theme-switch" role="group" aria-label="Colour theme"></div>
+  </div>
+</header>
+
+<main>
+<section class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Free &amp; open source &middot; VST3 &middot; CLAP &middot; AU &middot; Linux, macOS, Windows</div>
+    <h1>Real hardware reverb,<br><em>shaped your way.</em></h1>
+    <p class="lead">Skyloom 7 plays 134 programs captured from a classic hardware reverb, from intimate rooms to vast churches, in true stereo. Then it goes further than playback: rebuild any program to a new decay time, rebalance early and late, borrow early reflections from another space, add a very-low-frequency layer, modulation, a gate or ducking, and finish with a five-band Master Equaliser. On a surround track every speaker pair gets its own decorrelated reverb, up to 9.1.6.</p>
+    <div class="cta">
+      <a class="btn primary" href="#download">Download</a>
+      <a class="btn ghost" href="Skyloom7-Manual.pdf">Read the manual</a>
+      <a class="btn ghost" href="https://github.com/chmaha/skyloom7">Source on GitHub</a>
+    </div>
+    <div class="hero-shot">
+      <div class="shot"><img data-shot="hero" src="img/ember/hero.webp" alt="Skyloom 7 with the Advanced Controls open on the Master Equaliser" width="1592" height="1002"></div>
+      <p class="formats">Pick a theme at the top of the page and the screenshots follow. Showing <b data-theme-name>Ember</b>.</p>
+    </div>
+    <ul class="stats">
+      <li><b>134</b><span>true stereo programs</span></li>
+      <li><b>0.2&ndash;30&nbsp;s</b><span>decay, rebuilt from the capture</span></li>
+      <li><b>0</b><span>samples of latency</span></li>
+      <li><b>9.1.6</b><span>surround</span></li>
+    </ul>
+  </div>
+</section>
+
+<section id="features" class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">Features</div>
+      <h2>Captured spaces, fully adjustable</h2>
+      <p>The main screen follows the sound from the first reflections to the output. Everything else is one click away in the Advanced Controls.</p>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <div class="icon"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+        <h3>134 captured programs</h3>
+        <p>Samplicity's M7 library: halls, rooms, plates, chambers, spaces and ambiences, each with a true stereo capture and its own mono-to-stereo capture.</p>
+      </div>
+      <div class="card">
+        <div class="icon"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+        <h3>Decay rebuilt, not stretched</h3>
+        <p>Decay Time reshapes the recorded response band by band to any time from 0.2 to 30 s, with low and high multipliers and five rebuild modes. A double-click returns to the program's own decay.</p>
+      </div>
+      <div class="card">
+        <div class="icon"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h3>Early, late and very low</h3>
+        <p>One slider balances early reflections against the tail, 32 early patterns borrow reflections from other spaces, and a very-low-frequency layer with its own decay adds weight underneath.</p>
+      </div>
+      <div class="card">
+        <div class="icon"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16c3 0 4-8 9-8s6 8 9 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+        <h3>Tone, motion, dynamics, EQ</h3>
+        <p>Shelves and roll-offs, Drift and Chorus modulation, Smooth, a gate, a ducker with sidechain, echo voices, a hall model with source distance, and a five-band Master Equaliser on the reverb.</p>
+      </div>
+      <div class="card">
+        <div class="icon"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/></svg></div>
+        <h3>Surround to 9.1.6</h3>
+        <p>Every speaker pair gets its own decorrelated reverb, with eight propagation modes, crossfeed and per-row wet trim, delay and width.</p>
+      </div>
+      <div class="card">
+        <div class="icon"><svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><use href="#cluster"/></svg></div>
+        <h3>Zero latency, light on CPU</h3>
+        <p>Real-time convolution with no added delay, about 1&ndash;2&nbsp;% of one core in stereo. Low CPU and Half Rate modes are there when you need them, and six colour themes when you want them.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="tour">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">Tour</div>
+      <h2>Every control on the main screen</h2>
+      <p>Hover a number or a description to find it in the screenshot. Every control also has a tooltip in the plugin.</p>
+    </div>
+    <div class="tour">
+      <figure class="annotated shot" id="main-tour">
+        <img data-shot="main" src="img/ember/main.webp" alt="Annotated Skyloom 7 main window" width="1592" height="750">
+        <span class="mark" data-n="1" style="left:42.1%;top:1.6%">1</span>
+        <span class="mark" data-n="2" style="left:59.0%;top:1.6%">2</span>
+        <span class="mark" data-n="3" style="left:78.6%;top:6.0%">3</span>
+        <span class="mark" data-n="4" style="left:89.5%;top:5.3%">4</span>
+        <span class="mark" data-n="5" style="left:18.3%;top:25.3%">5</span>
+        <span class="mark" data-n="6" style="left:17.3%;top:57.9%">6</span>
+        <span class="mark" data-n="7" style="left:12.9%;top:78.1%">7</span>
+        <span class="mark" data-n="8" style="left:43.3%;top:25.3%">8</span>
+        <span class="mark" data-n="9" style="left:42.5%;top:57.9%">9</span>
+        <span class="mark" data-n="10" style="left:38.1%;top:78.1%">10</span>
+        <span class="mark" data-n="11" style="left:65.1%;top:25.3%">11</span>
+        <span class="mark" data-n="12" style="left:68.5%;top:53.1%">12</span>
+        <span class="mark" data-n="13" style="left:62.2%;top:60.8%">13</span>
+        <span class="mark" data-n="14" style="left:58.5%;top:78.1%">14</span>
+        <span class="mark" data-n="15" style="left:83.0%;top:19.7%">15</span>
+        <span class="mark" data-n="16" style="left:17.5%;top:95.3%">16</span>
+        <span class="mark" data-n="17" style="left:51.9%;top:95.3%">17</span>
+        <span class="mark" data-n="18" style="left:82.5%;top:95.3%">18</span>
+      </figure>
+      <ol class="legend" data-for="main-tour">
+        <li data-n="1"><span class="n">1</span><div><b>Category</b><span>Click for the category menu: Halls, Rooms, Plates, Chambers, Spaces, Ambiences.</span></div></li>
+        <li data-n="2"><span class="n">2</span><div><b>Program</b><span>Click for the list of programs in the category.</span></div></li>
+        <li data-n="3"><span class="n">3</span><div><b>Previous / next</b><span>The arrows either side of the display step through every program.</span></div></li>
+        <li data-n="4"><span class="n">4</span><div><b>Theme</b><span>Ember, Violet, Ocean, Midnight, Rose or Copper.</span></div></li>
+        <li data-n="5"><span class="n">5</span><div><b>Pre-delay</b><span>Delay before the reverb, 0 to 500 ms, or synced to the host tempo (Early tab).</span></div></li>
+        <li data-n="6"><span class="n">6</span><div><b>Pattern</b><span>Early reflections from another program: Preset (this program's own) or 1 to 32.</span></div></li>
+        <li data-n="7"><span class="n">7</span><div><b>Early / Late</b><span>Left of centre cuts the tail, right cuts the early reflections; centre plays the capture as recorded.</span></div></li>
+        <li data-n="8"><span class="n">8</span><div><b>Decay Time</b><span>Rebuilds the response to 0.2 to 30 s. Double-click for the program's own decay (ISO 3382 T mid).</span></div></li>
+        <li data-n="9"><span class="n">9</span><div><b>VLF Time</b><span>Decay time of the very-low-frequency layer, 0.5 to 20 s.</span></div></li>
+        <li data-n="10"><span class="n">10</span><div><b>Very Low Freq</b><span>Level of the very-low-frequency layer, Off to +12 dB.</span></div></li>
+        <li data-n="11"><span class="n">11</span><div><b>Mix</b><span>Balance between the dry signal and the reverb, on a smooth law that keeps the louder side at unity.</span></div></li>
+        <li data-n="12"><span class="n">12</span><div><b>Lock</b><span>Keeps Mix, Level, Width and Output when you change program.</span></div></li>
+        <li data-n="13"><span class="n">13</span><div><b>Level, Width</b><span>Reverb level, &minus;48 to +24 dB; stereo width of the reverb, 0 to 100&nbsp;%.</span></div></li>
+        <li data-n="14"><span class="n">14</span><div><b>Output</b><span>Level of the whole plugin output, &minus;24 to +12 dB.</span></div></li>
+        <li data-n="15"><span class="n">15</span><div><b>Levels</b><span>In, reverb, VLF and out on one dB scale; per speaker row on surround tracks.</span></div></li>
+        <li data-n="16"><span class="n">16</span><div><b>Advanced Controls</b><span>Opens the Decay, Early, Echoes, Tone, Motion, Dynamics, Space, Options and Surround pages.</span></div></li>
+        <li data-n="17"><span class="n">17</span><div><b>Expand / collapse</b><span>Shows or hides the panel below the main window.</span></div></li>
+        <li data-n="18"><span class="n">18</span><div><b>Master Equaliser</b><span>Opens the five-band EQ; the power icon switches it on and off.</span></div></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section id="advanced" class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">Advanced Controls</div>
+      <h2>Shape it further</h2>
+      <p>Nine pages and a Master Equaliser below the main controls.</p>
+    </div>
+    <div data-tabs>
+      <div class="tabs" role="tablist" aria-label="Advanced pages">
+        <button role="tab" id="t-decay" aria-controls="p-decay" aria-selected="true">Decay</button>
+        <button role="tab" id="t-early" aria-controls="p-early" aria-selected="false" tabindex="-1">Early</button>
+        <button role="tab" id="t-echoes" aria-controls="p-echoes" aria-selected="false" tabindex="-1">Echoes</button>
+        <button role="tab" id="t-tone" aria-controls="p-tone" aria-selected="false" tabindex="-1">Tone</button>
+        <button role="tab" id="t-motion" aria-controls="p-motion" aria-selected="false" tabindex="-1">Motion</button>
+        <button role="tab" id="t-dynamics" aria-controls="p-dynamics" aria-selected="false" tabindex="-1">Dynamics</button>
+        <button role="tab" id="t-space" aria-controls="p-space" aria-selected="false" tabindex="-1">Space</button>
+        <button role="tab" id="t-options" aria-controls="p-options" aria-selected="false" tabindex="-1">Options</button>
+        <button role="tab" id="t-surround" aria-controls="p-surround" aria-selected="false" tabindex="-1">Surround</button>
+        <button role="tab" id="t-eq" aria-controls="p-eq" aria-selected="false" tabindex="-1">Master EQ</button>
+      </div>
+      <div role="tabpanel" id="p-decay" aria-labelledby="t-decay">
+        <div class="shot"><img data-shot="panel-decay" src="img/ember/panel-decay.webp" alt="Decay page" width="1592" height="252"></div>
+        <ul class="kv">
+          <li><b>Decay Mode</b>How a new Decay Time reshapes the response: Sabine (the most natural), Proportional, Sabine with constant level, Stretch or Original.</li>
+          <li><b>Low Freq, Low Mult</b>Crossover of the low band, 80 Hz to 4.8 kHz, and its decay relative to Decay Time, 0.2 to 4&times;.</li>
+          <li><b>High Freq, High Mult</b>Crossover of the high band, 200 Hz to 16 kHz, and its decay multiplier, 0.2 to 4&times;.</li>
+        </ul>
+      </div>
+      <div role="tabpanel" id="p-early" aria-labelledby="t-early" hidden>
+        <div class="shot"><img data-shot="panel-early" src="img/ember/panel-early.webp" alt="Early page" width="1592" height="252"></div>
+        <ul class="kv">
+          <li><b>Early Roll-off, Late Roll-off</b>High cuts on the early reflections and on the tail, 80 Hz to Off.</li>
+          <li><b>Pre-delay Sync, Note</b>Locks the pre-delay to the host tempo, 1/64 to 1/2 with dotted and triplet values.</li>
+        </ul>
+      </div>
+      <div role="tabpanel" id="p-echoes" aria-labelledby="t-echoes" hidden>
+        <div class="shot"><img data-shot="panel-echoes" src="img/ember/panel-echoes.webp" alt="Echoes page" width="1592" height="252"></div>
+        <ul class="kv">
+          <li><b>Echo Level, Echo Time</b>Echo voices feeding the reverb: Off to 0 dB, spaced 100 to 1000 ms.</li>
+          <li><b>Echo Sync, Note</b>Locks the echo time to the host tempo.</li>
+        </ul>
+      </div>
+      <div role="tabpanel" id="p-tone" aria-labelledby="t-tone" hidden>
+        <div class="shot"><img data-shot="panel-tone" src="img/ember/panel-tone.webp" alt="Tone page" width="1592" height="252"></div>
+        <ul class="kv">
+          <li><b>Low Shelf, Low Gain</b>Low shelf on the reverb, 20 Hz to 2 kHz, &plusmn;18 dB.</li>
+          <li><b>High Shelf, High Gain</b>High shelf on the reverb, 1 to 20 kHz, &plusmn;18 dB.</li>
+        </ul>
+      </div>
+      <div role="tabpanel" id="p-motion" aria-labelledby="t-motion" hidden>
+        <div class="shot"><img data-shot="panel-motion" src="img/ember/panel-motion.webp" alt="Motion page" width="1592" height="252"></div>
+        <ul class="kv">
+          <li><b>Motion</b>Modulation type: Drift (the most natural), Chorus, Drift + Chorus or Vibrato.</li>
+          <li><b>Depth, Rate</b>Amount of modulation, 0 to 100&nbsp;%, at 0.05 to 4 Hz.</li>
+        </ul>
+      </div>
+      <div role="tabpanel" id="p-dynamics" aria-labelledby="t-dynamics" hidden>
+        <div class="shot"><img data-shot="panel-dynamics" src="img/ember/panel-dynamics.webp" alt="Dynamics page" width="1592" height="252"></div>
+        <ul class="kv">
+          <li><b>Gate, Attack, Release</b>How hard quiet input closes the reverb, opening in 1 to 500 ms and closing in 10 ms to 2 s.</li>
+          <li><b>Duck, Threshold, Release</b>How far the reverb dips while the input plays (up to 40 dB), where ducking starts (&minus;60 to 0 dB) and how fast it returns (20 ms to 3 s).</li>
+          <li><b>Duck Mode, Sidechain</b>Late ducks the tail and VLF and leaves the early reflections; Wet ducks the whole reverb. Sidechain ducks from the sidechain input.</li>
+        </ul>
+      </div>
+      <div role="tabpanel" id="p-space" aria-labelledby="t-space" hidden>
+        <div class="shot"><img data-shot="panel-space" src="img/ember/panel-space.webp" alt="Space page" width="1592" height="252"></div>
+        <ul class="kv">
+          <li><b>Hall Model</b>Sets the decay from a hall's volume (150 to 50&nbsp;000 m&sup3;) and the average absorption of its surfaces.</li>
+          <li><b>Place Source</b>Puts the source at a distance (0.5 to 60 m), with a source size and a spaced listening pair.</li>
+          <li><b>Direct Highs, Air, Delay, Reverb Gap</b>Tone and air absorption of the direct sound, its delay, and an extra gap before the reverb.</li>
+        </ul>
+      </div>
+      <div role="tabpanel" id="p-options" aria-labelledby="t-options" hidden>
+        <div class="shot"><img data-shot="panel-options" src="img/ember/panel-options.webp" alt="Options page" width="1592" height="252"></div>
+        <ul class="kv">
+          <li><b>Input</b>True Stereo, the program's Mono to Stereo capture, or No Crossfeed (each side to itself).</li>
+          <li><b>Smooth, IR Offset</b>Evens out the grain of the tail; starts the response later or adds a gap before it (&plusmn;5 s).</li>
+          <li><b>Low CPU, Half Rate</b>Larger convolution blocks (about 85 ms of latency) or convolution at half the sample rate.</li>
+          <li><b>Keep On Preset</b>Groups of controls that keep their settings when you change program, shared by every instance.</li>
+        </ul>
+      </div>
+      <div role="tabpanel" id="p-surround" aria-labelledby="t-surround" hidden>
+        <div class="shot"><img data-shot="panel-surround" src="img/ember/panel-surround.webp" alt="Surround page" width="1592" height="252"></div>
+        <ul class="kv">
+          <li><b>Propagation</b>How the reverb of each speaker pair spreads into the others: eight modes from Full Surround to Propagation Off.</li>
+          <li><b>Crossfeed, Delay</b>Level of the reverb sent between speaker pairs, Off to +3 dB, delayed 0 to 100 ms.</li>
+          <li><b>Feed Centre, Mono To Centre, Flip</b>Crossfeed into the centre speaker, a mono source in the centre speaker rather than a phantom centre, and swapped side and rear pairs.</li>
+        </ul>
+      </div>
+      <div role="tabpanel" id="p-eq" aria-labelledby="t-eq" hidden>
+        <div class="shot"><img data-shot="panel-eq" src="img/ember/panel-eq.webp" alt="Master Equaliser page" width="1592" height="252"></div>
+        <ul class="kv">
+          <li><b>Lo Cut, Hi Cut</b>High-pass from 20 to 500 Hz and low-pass from 2 to 20 kHz.</li>
+          <li><b>Low, High</b>Shelf or bell, with Gain (&plusmn;18 dB), Frequency and Q.</li>
+          <li><b>Mid</b>Bell from 200 Hz to 8 kHz, &plusmn;18 dB, Q 0.1 to 4.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="programs">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">Programs</div>
+      <h2>134 programs in six categories</h2>
+      <p>Pick a category in the display, then step through with the arrows. Every program has a true stereo capture and its own mono-to-stereo capture, chosen with Input on the Options page.</p>
+    </div>
+    <div class="cats">
+      <div class="card cat"><div class="count">35</div><h3>Rooms</h3><p>Studios, live rooms and everyday rooms, small to large: the largest category.</p><div class="bar"><i style="width:100%"></i></div></div>
+      <div class="card cat"><div class="count">27</div><h3>Halls</h3><p>Concert and recital halls, from intimate to vast, with long, even tails.</p><div class="bar"><i style="width:77%"></i></div></div>
+      <div class="card cat"><div class="count">23</div><h3>Plates</h3><p>Plate reverbs with a fast build-up and a smooth, shimmering tail.</p><div class="bar"><i style="width:66%"></i></div></div>
+      <div class="card cat"><div class="count">17</div><h3>Chambers</h3><p>Dense, bright echo-chamber sounds that sit well on vocals and drums.</p><div class="bar"><i style="width:49%"></i></div></div>
+      <div class="card cat"><div class="count">17</div><h3>Spaces</h3><p>Churches, arenas and other large or unusual spaces.</p><div class="bar"><i style="width:49%"></i></div></div>
+      <div class="card cat"><div class="count">15</div><h3>Ambiences</h3><p>Short, subtle room sound that adds space without an obvious tail.</p><div class="bar"><i style="width:43%"></i></div></div>
+    </div>
+    <div class="engine-notes preset-notes">
+      <div><b>Changing program</b><span>Loads the new capture at its own decay with every control back at its start value, except the groups you keep: Mix, Level, Width and Output stay put while the padlock is closed, and surround settings belong to the session.</span></div>
+      <div><b>The capture, as recorded</b><span>A program just loaded plays the capture itself. Only when you change Decay Time, a multiplier or a pattern is the response rebuilt, in the background, and crossfaded in.</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="surround" class="alt">
+  <div class="wrap split">
+    <div>
+      <div class="eyebrow">Surround</div>
+      <h2>From stereo to 9.1.6</h2>
+      <p class="intro">Put Skyloom 7 on a surround track and every speaker pair gets its own true stereo reverb, with single speakers such as the centre on mono reverbs, all decorrelated so the result stays wide and folds down cleanly.</p>
+      <ul class="ticks">
+        <li><b>Up to 16 channels</b> in VST3 and CLAP, from LCR and quad to 7.1.4 and 9.1.6.</li>
+        <li><b>Narrower inputs</b>: a mono, stereo or smaller layout into a wider bus.</li>
+        <li><b>Eight propagation modes</b>: Full Surround, True-Stereo Planes (with or without LCR), All Except L/R, three Clustered modes and Propagation Off.</li>
+        <li><b>Crossfeed</b> between speaker pairs, with delay and an optional feed into the centre.</li>
+        <li><b>Per-row wet trim, delay and width</b> for the front, centre, wide, side, rear and height rows, with meters for every row.</li>
+        <li><b>LFE passes through</b> untouched, and <b>Flip Side / Rear</b> handles hosts that order those channels the other way round.</li>
+      </ul>
+    </div>
+    <div>
+      <div class="layouts" aria-label="Supported layouts">
+        <span>Stereo</span><span>LCR</span><span>Quad</span><span>5.0</span><span>5.1</span><span>6.0</span><span>7.0</span><span>7.1</span><span>5.1.2</span><span>5.0.4</span><span>5.1.4</span><span>7.0.2</span><span>7.1.2</span><span>7.0.4</span><span>7.1.4</span><span>7.0.6</span><span>7.1.6</span><span>9.0.4</span><span>9.1.4</span><span>9.0.6</span><span>9.1.6</span>
+      </div>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="shots2">
+      <figure><div class="shot"><img data-shot="main-surround" src="img/ember/main-surround.webp" alt="Main window on a 7.1.4 track, with one meter row per speaker row" width="1592" height="750"></div><figcaption>On a surround track the Levels card shows one meter per speaker row.</figcaption></figure>
+      <figure><div class="shot"><img data-shot="main-surround-wet" src="img/ember/main-surround-wet.webp" alt="Wet Trim view with a slider for each speaker row" width="1592" height="750"></div><figcaption>The Wet Trim, Wet Delay and Wet Width views turn the rows into sliders.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="download" class="dl">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">Download</div>
+      <h2>Get Skyloom 7</h2>
+      <p>Version 1.0.0 &middot; free, GPL-3.0-or-later &middot; each installer carries the plugins and the impulse-response pack (about 120 MB) that every format shares.</p>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>Linux</h3><p>VST3 and CLAP, x86-64. Run <code>sh Skyloom7-1.0.0-linux-x86_64.sh</code>; add <code>--system</code> (with sudo) for all users or <code>--uninstall</code> to remove.</p><p><a class="btn primary" href="https://github.com/chmaha/skyloom7/releases/download/v1.0.0/Skyloom7-1.0.0-linux-x86_64.sh">Linux installer</a></p></div>
+      <div class="card"><h3>Windows</h3><p>VST3 and CLAP, 64-bit. Not signed: if Windows warns, choose More info, then Run anyway.</p><p><a class="btn primary" href="https://github.com/chmaha/skyloom7/releases/download/v1.0.0/Skyloom7-1.0.0-windows-x64.exe">Windows installer</a></p></div>
+      <div class="card"><h3>macOS</h3><p>VST3, CLAP and AU, Apple silicon and Intel. Unzip and open <b>Install Skyloom 7.command</b> (right-click, Open the first time); it installs into your user Library.</p><p><a class="btn primary" href="https://github.com/chmaha/skyloom7/releases/download/v1.0.0/Skyloom7-1.0.0-macos.zip">macOS download</a></p></div>
+    </div>
+    <p class="note">The <a href="Skyloom7-Manual.pdf">PDF manual</a> covers installation and every control. Every release is on the <a href="https://github.com/chmaha/skyloom7/releases">releases page</a>, and the source is on <a href="https://github.com/chmaha/skyloom7">GitHub</a>.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Skyloom 7 1.0.0 &middot; free software under the GNU GPL, version 3 or later</span>
+    <div class="theme-switch" role="group" aria-label="Colour theme"></div>
+    <p class="credits">Convolution, decay rebuilding and most of the advanced DSP come from Concert7 by pschopen (GPL-3.0-or-later), with FFTConvolver by HiFi-LoFi. The impulse responses are Samplicity's M7 library, free and not for use in commercial products; Skyloom 7 is free. Built with JUCE and clap-juce-extensions; fonts Fira Sans, Doto, Liberation Sans and League Spartan under the SIL Open Font License. VST is a registered trademark of Steinberg Media Technologies GmbH. Claude generated some of this code. Full notices are in the manual and in every download.</p>
+  </div>
+</footer>
+</body>
+</html>

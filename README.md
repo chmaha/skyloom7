@@ -4,6 +4,8 @@
 
 ![Skyloom 7](docs/img/skyloom7.png)
 
+**[Website](https://chmaha.github.io/skyloom7/)** · **[PDF manual](https://chmaha.github.io/skyloom7/Skyloom7-Manual.pdf)**
+
 Skyloom 7 plays 134 programs of real hardware-reverb captures (Samplicity's M7 impulse responses: halls, chambers, plates, rooms, spaces and ambiences, each with a true stereo and a mono-to-stereo capture) and lets you reshape them rather than only play them back:
 
 - **Decay Time** rebuilds the captured response to any reverb time from 0.2 to 30 s, with low and high multipliers and five rebuild modes (Sabine is the most natural). Double-click the knob to return to the program's own decay, measured the ISO 3382 way (T mid).
@@ -15,8 +17,6 @@ Skyloom 7 plays 134 programs of real hardware-reverb captures (Samplicity's M7 i
 - **Master Equaliser**: lo cut, three shelf/bell bands and hi cut on the reverb.
 - **Surround**: from quad and 5.1 up to 7.1.4 and 9.1.6. Every speaker pair gets its own decorrelated reverb, with propagation modes, crossfeed, and trim, delay and width for each speaker row. The levels panel turns into per-row input or output meters.
 - Six colour themes, tooltips on every control, Low CPU and Half Rate modes.
-
-![Surround meters](docs/img/skyloom7-surround.png)
 
 ## Download and install
 
