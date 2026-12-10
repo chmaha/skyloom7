@@ -1,10 +1,12 @@
 # Skyloom 7
 
-**A free true stereo and surround convolution reverb**, VST3 and CLAP (plus AU on macOS), for Linux, macOS and Windows.
+**A free true stereo and surround convolution reverb with Weave**, VST3 and CLAP (plus AU on macOS), for Linux, macOS and Windows.
 
 ![Skyloom 7](docs/img/skyloom7.png)
 
 **[Website](https://chmaha.github.io/skyloom7/)** · **[PDF manual](https://chmaha.github.io/skyloom7/Skyloom7-Manual.pdf)**
+
+**Weave: convolution that is never the same twice.** Plain convolution freezes one moment of a reverb. A hardware reverb never plays a program exactly the same way twice: captured again, its early reflections come out slightly different (about 4–5 % of their power over the first 160 ms) while the tail stays the same. Weave gives every program seven versions that differ in just that way and crossfades to a random one each second. Held notes gain a faint shimmer; level and tone stay put. Always on; Low CPU turns it off.
 
 Skyloom 7 plays 134 programs of real hardware-reverb captures (Samplicity's M7 impulse responses: halls, chambers, plates, rooms, spaces and ambiences, each with a true stereo and a mono-to-stereo capture) and lets you reshape them rather than only play them back:
 
@@ -12,7 +14,6 @@ Skyloom 7 plays 134 programs of real hardware-reverb captures (Samplicity's M7 i
 - **Early / Late** balance, early-reflection **patterns** borrowed from other programs, separate roll-offs, pre-delay with tempo sync, and IR offset.
 - **VLF**: a very-low-frequency reverb layer with its own decay time.
 - **Echoes**, **tone** shelves, **Smooth** for evening out the grain of the tail.
-- **Weave**: always on, the slight capture-to-capture movement of the hardware (the early reflections shimmer a little, the tail stays put). Low CPU turns it off.
 - **Dynamics**: a gate and a ducker (Late or whole-reverb ducking, from the main input or the sidechain).
 - **Space**: a hall model (volume, absorption) and source placement (distance, source size, mic spacing, direct-sound tone and air).
 - **Master Equaliser**: lo cut, three shelf/bell bands and hi cut on the reverb.

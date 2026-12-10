@@ -61,8 +61,8 @@
 </section>
 
 <h1 id="intro"><span class="num">1</span> Introduction</h1>
-<p class="lede">Skyloom 7 is a free, open source true stereo and surround convolution reverb. It plays real captures of a classic hardware reverb and lets you reshape them instead of only playing them back.</p>
-<p>The impulse responses are Samplicity's M7 library: 134 programs in six categories, each recorded as a true stereo response (left into left and right, right into left and right) and as a separate mono-to-stereo response. A program you have just loaded plays the capture as it was recorded, with Weave giving it the slight movement of the hardware itself (see Tips). From there you can:</p>
+<p class="lede">Skyloom 7 is a free, open source true stereo and surround convolution reverb with Weave. It plays real captures of a classic hardware reverb, never exactly the same way twice, and lets you reshape them instead of only playing them back.</p>
+<p>The impulse responses are Samplicity's M7 library: 134 programs in six categories, each recorded as a true stereo response (left into left and right, right into left and right) and as a separate mono-to-stereo response. A program you have just loaded plays the capture as it was recorded, with Weave giving it the slight movement of the hardware itself (see below). From there you can:</p>
 <ul>
   <li>rebuild the response to any decay time from 0.2 to 30 seconds, with separate low and high multipliers and five rebuild modes;</li>
   <li>balance the early reflections against the tail, borrow early reflections from another program, and filter each part;</li>
@@ -72,14 +72,17 @@
   <li>run it on a surround bus up to 9.1.6, where every speaker pair gets its own decorrelated reverb.</li>
 </ul>
 <p>Convolution runs in real time with zero latency, using about 1 to 2&nbsp;% of one modern CPU core per instance in stereo. When a change needs a new response (a new decay time, a multiplier or an early pattern), it is built in the background and crossfaded in, so the audio never stops.</p>
+<h2>Weave</h2>
+<p>Plain convolution freezes one moment of a reverb: every note meets exactly the same response. A hardware reverb never plays a program exactly the same way twice. Captured several times, the same program comes out slightly different each time, mostly in its early reflections (by about 4 to 5&nbsp;% of their power over the first 160 ms), while the tail stays practically identical.</p>
+<p>Weave gives every program seven more versions that differ in just that way, and once a second crossfades to one of them, picked at random. Held notes gain a faint shimmer; the level and tone stay the same. Weave is always on and has nothing to set. Low CPU (Options) turns it off and plays the capture exactly as recorded.</p>
 <h2>Formats and systems</h2>
-<table>
+<table class="keep">
   <tr><th>System</th><th>Formats</th><th>Notes</th></tr>
   <tr><td>Linux</td><td>VST3, CLAP</td><td>x86-64</td></tr>
   <tr><td>Windows</td><td>VST3, CLAP</td><td>64-bit Windows 10 and 11</td></tr>
   <tr><td>macOS</td><td>VST3, CLAP, AU</td><td>Universal: Apple silicon and Intel, macOS 10.15 or later</td></tr>
 </table>
-<div class="aside">Skyloom 7 builds on Concert7 by Philip Schopen, which provides the convolution engine, decay rebuilding and most of the advanced DSP. Skyloom 7 adds its own interface, the processing after the convolution (VLF layer, tone, gate, width and Master Equaliser) and surround. Chapter 11 lists every component and its licence.</div>
+<div class="aside">Skyloom 7 builds on Concert7 by Philip Schopen, which provides the convolution engine, decay rebuilding and most of the advanced DSP. Skyloom 7 adds Weave, its own interface, the processing after the convolution (VLF layer, tone, gate, width and Master Equaliser) and surround. Chapter 11 lists every component and its licence.</div>
 
 <h1 id="install"><span class="num">2</span> Installation</h1>
 <p>Each installer carries the plugins and one impulse-response pack, <code>Skyloom7.irpack</code> (about 120&nbsp;MB), which every plugin format on the computer shares. Download the installer for your system from the releases page: <a href="https://github.com/chmaha/skyloom7/releases">github.com/chmaha/skyloom7/releases</a>.</p>
@@ -354,7 +357,6 @@
   <li>Use Pre-delay of 10 to 30 ms to keep a voice or instrument clear of its reverb, or sync it to the tempo.</li>
   <li>Cut lows with the Master Equaliser's Lo Cut (100 to 200 Hz) to keep a mix clean, and add the Very Low Freq layer only where you want bloom.</li>
   <li>Duck Mode Late with a few dB of Duck keeps the early reflections around a vocal while the tail stays out of the way.</li>
-  <li>Weave is always on. A hardware reverb never plays a program exactly the same way twice: captured several times, the same program differs mostly in its early reflections, by about 4 to 5&nbsp;% of their power, while the tail stays nearly identical. Skyloom makes seven more versions of each response that differ in just that way, and once a second crossfades to one of them, picked at random. Held notes shimmer very slightly; level and tone stay the same. Low CPU turns Weave off and plays the capture exactly as recorded.</li>
   <li>Low CPU or Half Rate help when many instances run at high sample rates.</li>
 </ul>
 

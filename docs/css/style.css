@@ -118,6 +118,8 @@ section.alt { background: var(--pn); }
   border-radius: var(--radius); padding: 24px;
 }
 .card h3 { margin: 14px 0 6px; font-size: 18px; }
+.card.wide { grid-column: 1 / -1; }
+.card.wide p { max-width: 900px; }
 .card p { margin: 0; color: var(--t2); font-size: 15px; }
 .icon { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: var(--dk); color: var(--ac); }
 

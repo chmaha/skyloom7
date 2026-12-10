@@ -94,6 +94,7 @@ th, td { text-align: left; vertical-align: top; padding: 1.8mm 2.5mm; border-bot
 th { font-weight: 600; color: #141111; background: var(--tint); }
 td:first-child { font-weight: 600; width: 26%; }
 tr { break-inside: avoid; }
+table.keep { break-inside: avoid; }
 table.r td:nth-child(2) { width: 21%; }
 table.cats td:nth-child(2) { width: 12%; color: var(--ac); font-weight: 600; }
 

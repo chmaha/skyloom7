@@ -1135,7 +1135,8 @@ void HexGui::drawFlow()
     Gfx& g = *gfx;
     drawFlowBackground (g.width(), g.height());
     title (0, 24, 42, 24, th.ti);
-    title (1, 24 + titleWidth (0, 24) + 13, 42, 12, th.su);
+    title (1, 24 + titleWidth (0, 24) + 13, 30, 12, th.su);
+    text (24 + titleWidth (0, 24) + 13, 38, "WITH WEAVE TECHNOLOGY", fTick, th.su, 0.7, 0);
 
     const bool themeHot = hot == 900;
     roundRect (960, 16, 1045, 40, 12, themeHot ? mulc (pal.hdrTop, 1.5) : mulc (pal.hdrTop, 1.25), 1);
