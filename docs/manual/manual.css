@@ -46,7 +46,10 @@ code, .mono { font-family: "Liberation Mono", "DejaVu Sans Mono", monospace; fon
 .cover .eyebrow, .cover h1, .cover .sub, .cover .tag, .cover img { position: relative; }
 .cover .eyebrow { font: 600 9pt "Fira Sans"; letter-spacing: .22em; text-transform: uppercase; color: var(--ac); }
 .cover h1 { break-before: auto; font-size: 56pt; color: #f4efeb; margin: 4mm 0 1mm; string-set: none; }
-.cover .sub { font: 600 20pt "Fira Sans"; color: var(--ac); margin: 0 0 5mm; }
+.cover h1 .acc { color: var(--ac); }
+.cover h1 img.seven { display: inline-block; width: 25.87pt; height: 52.36pt; vertical-align: baseline; border-radius: 0; box-shadow: none; }
+.cover .sub { font: 600 20pt "Fira Sans"; color: var(--ac); margin: 0; }
+.cover .weave { position: relative; font: 600 10pt "Fira Sans"; letter-spacing: .14em; text-transform: uppercase; color: #f4efeb; margin: 1mm 0 5mm; }
 .cover .tag { font-size: 12pt; color: #cfc1c1; margin: 0 0 13mm; max-width: 150mm; }
 .cover img { width: 100%; border-radius: 3mm; box-shadow: 0 6mm 18mm rgba(0,0,0,.6); }
 .cover .foot { position: absolute; left: 20mm; right: 20mm; bottom: 20mm; display: flex; justify-content: space-between; font-size: 10pt; color: #8f8584; }

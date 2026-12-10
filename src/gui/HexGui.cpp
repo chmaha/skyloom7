@@ -1134,9 +1134,19 @@ void HexGui::drawFlow()
 {
     Gfx& g = *gfx;
     drawFlowBackground (g.width(), g.height());
-    title (0, 24, 42, 24, th.ti);
+    {
+        const Theme current = th;
+        std::vector<Rgb> ramp;
+        for (int t : { 6, 1, 5, 2, 4, 3 })
+        {
+            applyTheme (t);
+            ramp.push_back (th.ac);
+        }
+        th = current;
+        title (0, 24, 42, 24, th.su, 57.5, th.ti, 136.0, ramp);
+    }
     title (1, 24 + titleWidth (0, 24) + 13, 30, 12, th.su);
-    text (24 + titleWidth (0, 24) + 13, 38, "WITH WEAVE TECHNOLOGY", fTick, th.su, 0.7, 0);
+    text (24 + titleWidth (0, 24) + 13, 39, "WITH WEAVE TECHNOLOGY", fCaps, th.ti, 1, 0);
 
     const bool themeHot = hot == 900;
     roundRect (960, 16, 1045, 40, 12, themeHot ? mulc (pal.hdrTop, 1.5) : mulc (pal.hdrTop, 1.25), 1);

@@ -139,7 +139,8 @@ protected:
     void text (double x, double y, const std::string& s, int fnt, Rgb c, double a, int ctr);
     void ann (double cx, double cy, double ri, double ro, double aa, double ab, Rgb c, double al);
     void bar (double x0, double y0, double x1, double y1, double w);
-    void title (int sid, double x, double y, double cap, Rgb c);
+    void title (int sid, double x, double y, double cap, Rgb c, double splitAt = -1.0, Rgb after = {},
+                double rampAt = -1.0, const std::vector<Rgb>& ramp = {});
     double titleWidth (int sid, double cap) const { return bank.title->w[sid] * cap / bank.title->cap; }
     void panel (double x, double y, double w, double h, const char* ttl);
     void section (double x0, double x1, double y, const char* ttl);

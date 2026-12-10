@@ -45,7 +45,10 @@ a:hover { color: var(--a2); }
 .brand:hover { color: var(--t1); }
 .brand .mark7 { width: 30px; height: 30px; color: var(--ac); flex: none; }
 .brand b { font: 600 25px/1 var(--display); letter-spacing: -.01em; padding-top: 4px; }
-.brand span { font-size: 13px; font-weight: 600; color: var(--ac); padding-top: 2px; }
+.brand b em { font-style: normal; color: var(--ac); }
+.brand b img.seven { display: inline-block; height: .935em; width: .462em; max-width: none; vertical-align: baseline; }
+.brand span { display: flex; flex-direction: column; font-size: 13px; line-height: 1.15; font-weight: 600; color: var(--ac); padding-top: 2px; }
+.brand span small { font-size: 9.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--t1); }
 .nav { display: flex; gap: 22px; margin-left: auto; }
 .nav a { color: var(--t2); font-size: 14px; font-weight: 500; }
 .nav a:hover { color: var(--t1); }

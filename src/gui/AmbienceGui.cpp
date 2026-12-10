@@ -291,7 +291,8 @@ void AmbienceGui::bar (double x0, double y0, double x1, double y1, double w)
     g.a = ca;
 }
 
-void AmbienceGui::title (int sid, double x, double y, double cap, Rgb c)
+void AmbienceGui::title (int sid, double x, double y, double cap, Rgb c, double splitAt, Rgb after, double rampAt,
+                         const std::vector<Rgb>& ramp)
 {
     Gfx& g = *gfx;
     const TitleData& td = *bank.title;
@@ -348,7 +349,20 @@ void AmbienceGui::title (int sid, double x, double y, double cap, Rgb c)
         }
         for (int i = 0; i <= w; ++i)
         {
-            if (cov[i] > 0.004) { g.set (c.r, c.g, c.b, std::min (1.0, cov[i])); g.rect (bx + i, py, 1, 1); }
+            if (cov[i] > 0.004)
+            {
+                Rgb k = splitAt >= 0.0 && bx + i + 0.5 >= gsx (x + splitAt) ? after : c;
+                if (rampAt >= 0.0 && ramp.size() > 1 && bx + i + 0.5 >= gsx (x + rampAt))
+                {
+                    const double t = std::clamp ((py + 0.5 - (yb - cap * sc)) / (cap * sc), 0.0, 1.0) * (double) (ramp.size() - 1);
+                    const size_t j = std::min (ramp.size() - 2, (size_t) t);
+                    const double f = t - (double) j;
+                    k = { ramp[j].r + (ramp[j + 1].r - ramp[j].r) * f, ramp[j].g + (ramp[j + 1].g - ramp[j].g) * f,
+                          ramp[j].b + (ramp[j + 1].b - ramp[j].b) * f };
+                }
+                g.set (k.r, k.g, k.b, std::min (1.0, cov[i]));
+                g.rect (bx + i, py, 1, 1);
+            }
             cov[i] = 0;
         }
     }
