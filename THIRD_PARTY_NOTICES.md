@@ -2,7 +2,7 @@
 
 Skyloom 7 is GPL-3.0-or-later (see LICENSE). It includes or builds on:
 
-- **Concert7** by pschopen, GPL-3.0-or-later: `src/concert7` (DSP and parameters from commit 6054f9f; changed since: `IRDesigner.cpp` reports the native decay as the ISO 3382 T mid) and the processor in `src/plugin/Processor.*`, which is adapted from it. https://github.com/pschopen/concert7
+- **Concert7** by Philip Schopen, GPL-3.0-or-later: `src/concert7` (DSP and parameters from commit 6054f9f; changed since: `IRDesigner.cpp` reports the native decay as the ISO 3382 T mid) and the processor in `src/plugin/Processor.*`, which is adapted from it. https://github.com/pschopen/concert7
 - **FFTConvolver** and **AudioFFT** by HiFi-LoFi, MIT licence (text in each file): `libs/FFTConvolver`. AudioFFT's fallback FFT is based on Takuya Ooura's radix-4 routines.
 - **JUCE** 8, used under AGPL-3.0: `libs/JUCE`.
 - **clap-juce-extensions** (MIT) and the **CLAP** SDK (MIT): `libs/clap-juce-extensions`.

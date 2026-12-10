@@ -1,6 +1,6 @@
 // Skyloom 7 - true stereo convolution reverb
 // Copyright (C) 2026 chmaha, GPL-3.0-or-later
-// Parameter helpers and the Concert7 controls adapted from Concert7 (pschopen, GPL-3.0-or-later)
+// Parameter helpers and the Concert7 controls adapted from Concert7 (Philip Schopen, GPL-3.0-or-later)
 
 #include "Params.h"
 #include "dsp/Distance.h"

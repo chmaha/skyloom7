@@ -1,5 +1,5 @@
 // Concert7 - open source true stereo convolution reverb
-// Copyright (C) 2026 pschopen, GPL-3.0-or-later
+// Copyright (C) 2026 Philip Schopen, GPL-3.0-or-later
 //
 // Distance mode: moves a dry source nearer or further away in the hall. Everything it does
 // is expressed in ordinary controls - MIX and the DIRECT settings (tone, air, width, delay,
