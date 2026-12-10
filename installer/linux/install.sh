@@ -15,8 +15,8 @@ Skyloom 7 $version installer
 
 Run it from the unpacked folder.
 
-  sh $0              install for this user (~/.vst3, ~/.clap, ~/.local/share/Skyloom 7)
-  sh $0 --system     install for all users (/usr/lib/vst3, /usr/lib/clap, /usr/share/Skyloom 7), run with sudo
+  sh $0              install for this user (~/.vst3, ~/.clap, ~/.local/share/Skyloom7)
+  sh $0 --system     install for all users (/usr/lib/vst3, /usr/lib/clap, /usr/share/Skyloom7), run with sudo
   sh $0 --uninstall  remove a user install (add --system to remove a system install)
   sh $0 --help       show this text
 EOF
@@ -35,7 +35,7 @@ done
 if [ "$mode" = system ]; then
     vst3_dir=/usr/lib/vst3
     clap_dir=/usr/lib/clap
-    data_dir="/usr/share/Skyloom 7"
+    data_dir="/usr/share/Skyloom7"
     if [ "$(id -u)" -ne 0 ]; then
         echo "A system install needs root: sudo sh $0 $*"
         exit 1
@@ -43,7 +43,7 @@ if [ "$mode" = system ]; then
 else
     vst3_dir="$HOME/.vst3"
     clap_dir="$HOME/.clap"
-    data_dir="${XDG_DATA_HOME:-$HOME/.local/share}/Skyloom 7"
+    data_dir="${XDG_DATA_HOME:-$HOME/.local/share}/Skyloom7"
 fi
 
 if [ "$action" = uninstall ]; then

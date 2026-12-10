@@ -61,7 +61,7 @@ fi
 
 # macOS
 if [ -d "$root/build/mac-arm64/$rel" ] && [ -d "$root/build/mac-x86_64/$rel" ]; then
-    s="$work/macos/Skyloom 7 $version"
+    s="$work/macos/Skyloom7-$version"
     mkdir -p "$s"
     for b in "VST3/Skyloom 7.vst3" "AU/Skyloom 7.component" "CLAP/Skyloom 7.clap"; do
         name=$(basename "$b")
@@ -76,6 +76,6 @@ if [ -d "$root/build/mac-arm64/$rel" ] && [ -d "$root/build/mac-x86_64/$rel" ]; 
     chmod +x "$s/Install Skyloom 7.command"
     t="$out/Skyloom7-$version-macos.zip"
     rm -f "$t"
-    (cd "$work/macos" && zip -q -r -y "$t" "Skyloom 7 $version")
+    (cd "$work/macos" && zip -q -r -y "$t" "Skyloom7-$version")
     echo "$t"
 fi

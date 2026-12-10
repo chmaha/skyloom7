@@ -81,14 +81,15 @@ macos)
         pkgbuild --analyze --root "$s/$dir" "$plist" >/dev/null
         n=0
         while /usr/libexec/PlistBuddy -c "Print :$n" "$plist" >/dev/null 2>&1; do
-            /usr/libexec/PlistBuddy -c "Set :$n:BundleIsRelocatable false" "$plist"
+            /usr/libexec/PlistBuddy -c "Delete :$n:BundleIsRelocatable" "$plist" >/dev/null 2>&1 || true
+            /usr/libexec/PlistBuddy -c "Add :$n:BundleIsRelocatable bool false" "$plist"
             n=$((n + 1))
         done
         pkgbuild --quiet --root "$s/$dir" --component-plist "$plist" --identifier "com.github.chmaha.skyloom7.$dir" \
             --version "$version" --install-location "/Library/Audio/Plug-Ins/${c#*:}" "$s/pkgs/$dir.pkg"
     done
     pkgbuild --quiet --root "$s/data" --identifier com.github.chmaha.skyloom7.data --version "$version" \
-        --install-location "/Library/Application Support/Skyloom 7" "$s/pkgs/data.pkg"
+        --install-location "/Library/Application Support/Skyloom7" "$s/pkgs/data.pkg"
     cp "$root/LICENSE" "$s/res/LICENSE.txt"
     cat > "$s/distribution.xml" <<EOF
 <?xml version="1.0" encoding="utf-8"?>

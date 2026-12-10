@@ -24,7 +24,7 @@ ShowInstDetails show
 BrandingText "Skyloom 7 ${VERSION}"
 
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Skyloom 7"
-!define DATA_DIR "$COMMONPROGRAMDATA\Skyloom 7"
+!define DATA_DIR "$COMMONPROGRAMDATA\Skyloom7"
 
 !define MUI_ABORTWARNING
 !insertmacro MUI_PAGE_LICENSE "${STAGE}\LICENSE.txt"

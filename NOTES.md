@@ -21,7 +21,7 @@ Free, GPL-3.0-or-later true stereo convolution reverb: Concert7's DSP, the Skylo
 
 The 268 FLACs ship as one pack, `Skyloom7.irpack` (built by `tools/PackIR.cpp`, target Skyloom7_IRPack, into build/): "SK7IRPK1", u32 count, u32 0, then per file u16 name length, name, u64 offset, u64 size (little-endian), then the FLAC data unchanged, each aligned to 16 bytes. The plugin memory-maps it (Library::scanPack) and decodes programs from memory; pack and loose files render bit-identically (golden). Embedding into the binary was built and dropped (user 2026-12-09: pack + installer instead; one shared copy for all formats).
 
-Lookup, first hit wins (Shared::irLocations): SKYLOOM7_IR (a pack file or a folder), beside the plugin (bundle Contents/Resources, the folder holding the .vst3 / .clap, "Skyloom 7 IR"), then per OS: Linux $XDG_DATA_HOME or ~/.local/share, /usr/local/share, /usr/share; macOS ~/Library/Application Support, /Library/Application Support; Windows %APPDATA%, %PROGRAMDATA%; each + "/Skyloom 7". In each place a Skyloom7.irpack, else loose "Category - Name[ ms].flac" files (also in an IR subfolder). SKYLOOM7_DEV_IR=ON (default) adds this repo's resources/ir last; build release installers with -DSKYLOOM7_DEV_IR=OFF.
+Lookup, first hit wins (Shared::irLocations): SKYLOOM7_IR (a pack file or a folder), beside the plugin (bundle Contents/Resources, the folder holding the .vst3 / .clap, "Skyloom7 IR"), then per OS: Linux $XDG_DATA_HOME or ~/.local/share, /usr/local/share, /usr/share; macOS ~/Library/Application Support, /Library/Application Support; Windows %APPDATA%, %PROGRAMDATA%; each + "/Skyloom7". In each place a Skyloom7.irpack, else loose "Category - Name[ ms].flac" files (also in an IR subfolder). SKYLOOM7_DEV_IR=ON (default) adds this repo's resources/ir last; build release installers with -DSKYLOOM7_DEV_IR=OFF.
 
 ## Installers
 
@@ -29,9 +29,9 @@ Releases are built by GitHub Actions (.github/workflows/release.yml) on native r
 
 - The impulse responses are not in the repository: the workflow downloads `Skyloom7.irpack` and `Samplicity-README.txt` from the `irpack` pre-release. Rebuild it locally (`cmake --build build --target Skyloom7_IRPack`) and replace those assets if the pack ever changes.
 - `installer/package.sh linux|windows|macos <Release artefacts> <irpack> <Samplicity README> <out>` makes one installer; CI and release.sh both use it.
-- Linux: `Skyloom7-<v>-linux-x86_64.tar.gz`, a folder with `install.sh` (installer/linux/install.sh). Per user ~/.vst3, ~/.clap, ~/.local/share/Skyloom 7; `--system` /usr/lib/vst3, /usr/lib/clap, /usr/share/Skyloom 7; `--uninstall`. Tested.
-- Windows: NSIS (installer/windows/Skyloom7.nsi). Common Files VST3 / CLAP, %PROGRAMDATA%\Skyloom 7, uninstaller registered. Tested under Wine.
-- macOS: `.pkg` from pkgbuild/productbuild with a choice per format; bundles not relocatable, ad-hoc codesign. Installs to /Library/Audio/Plug-Ins and /Library/Application Support/Skyloom 7. Not signed or notarised: since macOS 15 users need System Settings → Privacy & Security → Open Anyway (right-click Open no longer works).
+- Linux: `Skyloom7-<v>-linux-x86_64.tar.gz`, a folder with `install.sh` (installer/linux/install.sh). Per user ~/.vst3, ~/.clap, ~/.local/share/Skyloom7; `--system` /usr/lib/vst3, /usr/lib/clap, /usr/share/Skyloom7; `--uninstall`. Tested.
+- Windows: NSIS (installer/windows/Skyloom7.nsi). Common Files VST3 / CLAP, %PROGRAMDATA%\Skyloom7, uninstaller registered. Tested under Wine.
+- macOS: `.pkg` from pkgbuild/productbuild with a choice per format; bundles not relocatable, ad-hoc codesign. Installs to /Library/Audio/Plug-Ins and /Library/Application Support/Skyloom7. Not signed or notarised: since macOS 15 users need System Settings → Privacy & Security → Open Anyway (right-click Open no longer works).
 - All carry LICENSE.txt, THIRD_PARTY_NOTICES.md, the Samplicity README, licences/ and the manual. Changes go in CHANGELOG.md.
 
 Local fallback, `installer/release.sh`: Linux and Windows through package.sh, macOS as a zip with `Install Skyloom 7.command` (no pkgbuild on Linux; mkbom not installed). Build folders:

@@ -4,7 +4,7 @@
 
 here=$(cd "$(dirname "$0")" && pwd)
 plugins="$HOME/Library/Audio/Plug-Ins"
-data="$HOME/Library/Application Support/Skyloom 7"
+data="$HOME/Library/Application Support/Skyloom7"
 
 echo "Skyloom 7 @VERSION@"
 echo "Installing VST3, CLAP and Audio Unit into $plugins"

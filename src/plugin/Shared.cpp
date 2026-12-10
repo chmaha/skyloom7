@@ -9,7 +9,7 @@ namespace skyloom
 {
 namespace
 {
-const char* const kFolderName = "Skyloom 7";
+const char* const kFolderName = "Skyloom7";
 
 PropertiesFile::Options settingsOptions()
 {
@@ -51,28 +51,26 @@ Array<File> Shared::irLocations()
         {
             c.add (dir.getChildFile ("Contents/Resources"));
             c.add (dir.getParentDirectory());
-            c.add (dir.getParentDirectory().getChildFile ("Skyloom 7 IR"));
+            c.add (dir.getParentDirectory().getChildFile ("Skyloom7 IR"));
             break;
         }
         if (dir == binary.getParentDirectory())
         {
             c.add (dir);
-            c.add (dir.getChildFile ("Skyloom 7 IR"));
+            c.add (dir.getChildFile ("Skyloom7 IR"));
         }
     }
 
    #if JUCE_MAC
-    c.add (File ("~/Library/Application Support").getChildFile (kFolderName));
-    c.add (File ("/Library/Application Support").getChildFile (kFolderName));
+    const Array<File> roots { File ("~/Library/Application Support"), File ("/Library/Application Support") };
    #elif JUCE_WINDOWS
-    c.add (File::getSpecialLocation (File::userApplicationDataDirectory).getChildFile (kFolderName));
-    c.add (File::getSpecialLocation (File::commonApplicationDataDirectory).getChildFile (kFolderName));
+    const Array<File> roots { File::getSpecialLocation (File::userApplicationDataDirectory),
+                              File::getSpecialLocation (File::commonApplicationDataDirectory) };
    #else
     const auto xdg = SystemStats::getEnvironmentVariable ("XDG_DATA_HOME", {});
-    c.add ((xdg.isNotEmpty() ? File (xdg) : File ("~/.local/share")).getChildFile (kFolderName));
-    c.add (File ("/usr/local/share").getChildFile (kFolderName));
-    c.add (File ("/usr/share").getChildFile (kFolderName));
+    const Array<File> roots { xdg.isNotEmpty() ? File (xdg) : File ("~/.local/share"), File ("/usr/local/share"), File ("/usr/share") };
    #endif
+    for (const auto& r : roots) c.add (r.getChildFile (kFolderName));
    #ifdef SKYLOOM7_DEV_IR_DIR
     c.add (File (SKYLOOM7_DEV_IR_DIR));
    #endif
