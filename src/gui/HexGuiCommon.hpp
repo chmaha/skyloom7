@@ -30,7 +30,7 @@ enum Fonts { fKnobBig = 1, fLabel, fValue, fCaps, fTick, fPill, fLcd, fBig, fSma
 
 enum ItemKind { kKnob, kChoice, kToggle, kOption, kKeepMenu };
 struct TabItem { int k; int kind; };
-constexpr int kNumTabs = 10;
+constexpr int kNumTabs = 9;
 constexpr int kMaxItems = 12;
 const TabItem kTabs[kNumTabs][kMaxItems] = {
     { { 10, kKnob }, { 9, kKnob }, { 23, kKnob }, { 43, kKnob }, { 39, kKnob }, { -1, 0 } },
@@ -38,7 +38,6 @@ const TabItem kTabs[kNumTabs][kMaxItems] = {
     { { 24, kKnob }, { 25, kKnob }, { 35, kToggle }, { 36, kChoice }, { -1, 0 } },
     { { 27, kKnob }, { 26, kKnob }, { 28, kToggle }, { 29, kChoice }, { -1, 0 } },
     { { 11, kKnob }, { 12, kKnob }, { 13, kKnob }, { 14, kKnob }, { -1, 0 } },
-    { { 31, kChoice }, { 32, kKnob }, { 33, kKnob }, { -1, 0 } },
     { { 17, kKnob }, { 18, kKnob }, { 19, kKnob }, { 44, kKnob }, { 45, kKnob }, { 46, kKnob }, { 81, kChoice }, { 34, kToggle }, { -1, 0 } },
     { { 69, kToggle }, { 70, kKnob }, { 71, kKnob }, { 72, kToggle }, { 73, kKnob }, { 74, kKnob }, { 75, kKnob },
       { 76, kKnob }, { 77, kKnob }, { 79, kKnob }, { 80, kKnob }, { -1, 0 } },
@@ -48,11 +47,11 @@ const TabItem kTabs[kNumTabs][kMaxItems] = {
 constexpr int kSurTab = kNumTabs - 1;
 constexpr int kEqTab = kNumTabs;
 constexpr int kFirstTab = HexGui::kFlow ? 1 : 0;
-const char* const kTabNames[kNumTabs] = { "REVERB", "DECAY", "EARLY", "ECHOES", "TONE", "MOTION", "DYNAMICS", "SPACE", "OPTIONS", "SURROUND" };
+const char* const kTabNames[kNumTabs] = { "REVERB", "DECAY", "EARLY", "ECHOES", "TONE", "DYNAMICS", "SPACE", "OPTIONS", "SURROUND" };
 const char* const kThemeNames[7] = { "Auto", "Ember", "Violet", "Ocean", "Midnight", "Rose", "Copper" };
 constexpr int kMeterBase = GuiMeters::kBase;
 const char* const kKeepNames[] = { "Decay", "Pre-delay and offset", "Early / Late and VLF", "Mix and output", "Character",
-                                   "Decay multipliers", "Echoes", "Motion and smoothing", "Gate and ducker", "Tone and Master EQ", "Space" };
+                                   "Decay multipliers", "Echoes", "Smoothing", "Gate and ducker", "Tone and Master EQ", "Space" };
 constexpr int kNumKeep = 11;
 const char* optionLabel (int o)
 {
@@ -69,8 +68,8 @@ const char* knobLabel (int k)
         case 17: return "Gate"; case 18: return "Gate Attack"; case 19: return "Gate Release";
         case 20: return "Decay Mode"; case 21: return "Smooth"; case 22: return "IR Offset"; case 23: return "Pattern";
         case 24: return "Early Roll-off"; case 25: return "Late Roll-off"; case 26: return "Echo Time"; case 27: return "Echo Level";
-        case 28: return "Echo Sync"; case 29: return "Echo Note"; case 31: return "Motion";
-        case 32: return "Depth"; case 33: return "Rate"; case 34: return "Sidechain"; case 35: return "Pre-delay Sync";
+        case 28: return "Echo Sync"; case 29: return "Echo Note";
+        case 34: return "Sidechain"; case 35: return "Pre-delay Sync";
         case 36: return "Pre-delay Note"; case 37: return "Early / Late"; case 38: return "Input"; case 39: return "Output";
         case 40: return "Early"; case 41: return "Late"; case 42: return "VLF Level"; case 43: return "VLF Time";
         case 44: return "Duck"; case 45: return "Threshold"; case 46: return "Duck Release";

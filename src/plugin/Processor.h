@@ -86,6 +86,7 @@ public:
     static constexpr int kLowCpuBlock = 4096;
     bool isLowCpu() const { return lowCpu.load(); }
     void setLowCpu (bool on);
+    void setWeaveForChecks (bool on);
     bool isUnderSampling() const { return underSampling.load(); }
     void setUnderSampling (bool on);
 
@@ -122,8 +123,6 @@ private:
     struct Plane
     {
         concert7::ConvolutionEngine engine;
-        concert7::Modulator modulator;
-        concert7::TailModulator tailModulator;
         concert7::DistanceRenderer distanceRenderer;
         Post post;
         juce::AudioBuffer<float> wet, wetLate, send, dryScratch, delayed;
@@ -182,7 +181,7 @@ private:
     std::array<std::atomic<float>, 6> pendingDirect {};
     std::atomic<bool> handbackPending { false };
 
-    std::atomic<bool> lowCpu { false }, underSampling { false }, modesChanged { false };
+    std::atomic<bool> lowCpu { false }, underSampling { false }, modesChanged { false }, weaveAllowed { true };
     std::atomic<bool> lowCpuActive { false }, underSamplingActive { false }, convolutionPaused { false };
     std::atomic<double> convolutionRate { 0.0 };
     int hostBlockSize = 512;

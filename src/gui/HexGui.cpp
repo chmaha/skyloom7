@@ -805,9 +805,6 @@ std::string HexGui::tipFor (int id) const
         case 27: return "Echo Level: level of the echo voices (Off at the minimum)";
         case 28: return "Echo Sync: lock the echo time to the host tempo";
         case 29: return "Echo Note: note value of the synced echoes";
-        case 31: return "Motion: modulation type (Drift is the most natural)";
-        case 32: return "Depth: amount of modulation (0 = static)";
-        case 33: return "Rate: speed of the modulation";
         case 34: return "Sidechain: duck from the sidechain input instead of the main input";
         case 35: return "Pre-delay Sync: lock the pre-delay to the host tempo";
         case 36: return "Pre-delay Note: note value of the synced pre-delay";
@@ -849,7 +846,7 @@ std::string HexGui::tipFor (int id) const
     switch (id)
     {
         case 6100: return "Options";
-        case 6200 + GuiOptions::kLowCpu: return "Low CPU: convolve in large blocks, adding about 85 ms of latency";
+        case 6200 + GuiOptions::kLowCpu: return "Low CPU: convolve in large blocks without Weave, adding about 85 ms of latency";
         case 6200 + GuiOptions::kHalfRate: return "Half Rate: convolve at half the sample rate (less CPU, less top end)";
         case 6300: return "Keep On Preset: control groups that keep their settings when you change program (all instances)";
         case 247: return "Master EQ on / off";

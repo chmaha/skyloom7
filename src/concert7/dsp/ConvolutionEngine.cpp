@@ -31,6 +31,10 @@ void TrueStereoConvolver::unload()
                 c->waitIdle();
                 c->reset();
             }
+    for (auto& w : weaves)
+        if (w != nullptr)
+            w->reset();
+    woven = {};
     used = {};
     numEarlyTakes = numLateTakes = 0;
     ir.reset();
@@ -56,10 +60,21 @@ void TrueStereoConvolver::load (std::shared_ptr<const BuiltIR> newIR, size_t hea
     trueStereo = newIR->trueStereo;
     const std::array<const std::array<std::vector<float>, 4>*, WetStreams::kNumStreams> data {
         &newIR->ch, &newIR->late, &newIR->variant };
+    const std::array<const std::vector<std::array<std::vector<float>, 4>>*, 2> strands { &newIR->chStrands, &newIR->lateStrands };
     for (size_t s = 0; s < sets.size(); ++s)
     {
         used[s] = ! (*data[s])[0].empty();
-        if (used[s])
+        if (s < 2 && used[s] && ! strands[s]->empty())
+        {
+            std::vector<const skyloom::WeaveConvolver::Response*> list { data[s] };
+            for (const auto& w : *strands[s])
+                list.push_back (&w);
+            if (weaves[s] == nullptr)
+                weaves[s] = std::make_unique<skyloom::WeaveConvolver>();
+            weaves[s]->init (headBlock, tailBlock, list, trueStereo);
+            woven[s] = true;
+        }
+        else if (used[s])
             loadSet (sets[s], *data[s], headBlock, tailBlock);
     }
 
@@ -106,11 +121,16 @@ void TrueStereoConvolver::processSet (Set& set, const float* inL, const float* i
 }
 
 void TrueStereoConvolver::process (const float* inL, const float* inR, const WetStreams& out, int n,
-                                   bool crossfeed, float* scratch, const TakeClock* clock)
+                                   bool crossfeed, float* scratch, const TakeClock* clock, const float* const* weaveGains)
 {
     for (int s = 0; s < WetStreams::kNumStreams; ++s)
     {
-        if (used[(size_t) s])
+        const bool wovenStream = s < 2 && woven[(size_t) s];
+        if (wovenStream && weaveGains != nullptr)
+        {
+            weaves[(size_t) s]->process (inL, inR, weaveGains, out.l (s), out.r (s), (size_t) n, crossfeed);
+        }
+        else if (used[(size_t) s] && ! wovenStream)
         {
             processSet (sets[(size_t) s], inL, inR, out.l (s), out.r (s), n, crossfeed, scratch);
         }
@@ -181,6 +201,60 @@ void TrueStereoConvolver::processTakes (std::vector<Set>& takes, int numTakes, c
 }
 
 //==============================================================================
+int WeaveClock::step (int64 period)
+{
+    uint64 z = (uint64) period + 0x9e3779b97f4a7c15ULL;
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ULL;
+    z = (z ^ (z >> 27)) * 0x94d049bb133111ebULL;
+    z ^= z >> 31;
+    return 1 + (int) (z % (uint64) (kTails - 2));
+}
+
+void WeaveClock::advance (double periods)
+{
+    phase += periods;
+    while (phase >= 1.0)
+    {
+        phase -= 1.0;
+        ++period;
+        current = next;
+        next = 1 + (current - 1 + step (period)) % (kTails - 1);
+    }
+    while (phase < 0.0)
+    {
+        phase += 1.0;
+        next = current;
+        current = 1 + (current - 1 - step (period - 1) + 2 * (kTails - 1)) % (kTails - 1);
+        --period;
+    }
+}
+
+void ConvolutionEngine::fillGains (WeaveClock& clock, double increment, int n, FeedBuffers& buf)
+{
+    const size_t stride = buf.l.size();
+    std::array<bool, WeaveClock::kTails> touched {};
+    auto slot = [&] (int k) {
+        float* g = buf.gain.data() + (size_t) k * stride;
+        if (! touched[(size_t) k])
+        {
+            std::fill (g, g + n, 0.0f);
+            touched[(size_t) k] = true;
+        }
+        return g;
+    };
+    for (int i = 0; i < n; ++i)
+    {
+        const float angle = MathConstants<float>::halfPi * (float) clock.phase;
+        slot (0)[i] = 1.0f;
+        slot (clock.current)[i] = std::cos (angle);
+        slot (clock.next)[i] = std::sin (angle);
+        clock.advance (increment);
+    }
+    for (int k = 0; k < WeaveClock::kTails; ++k)
+        buf.gains[(size_t) k] = touched[(size_t) k] ? buf.gain.data() + (size_t) k * stride : nullptr;
+}
+
+//==============================================================================
 ConvolutionEngine::ConvolutionEngine()
     : active (std::make_unique<TrueStereoConvolver>()),
       pending (std::make_unique<TrueStereoConvolver>())
@@ -212,6 +286,13 @@ void ConvolutionEngine::prepare (double sr, int maxBlockSize, int headBlockSize)
     crossfade.resize (maxBlock);
     summed.resize (maxBlock);
     audioFeed.resize (maxBlock);
+    weaveFeed.resize (maxBlock);
+    weaveClock = {};
+    weaveIncrement = 0.0;
+    {
+        SpinLock::ScopedLockType sl (clockLock);
+        clockShot = {};
+    }
     crossfadeLength = std::max (1, (int) (kCrossfadeSeconds * sr));
 
     // drop everything: the worker re-delivers an IR for the new sample rate
@@ -231,8 +312,14 @@ std::shared_ptr<const BuiltIR> ConvolutionEngine::getActiveIR() const
     return activeIR;
 }
 
-void ConvolutionEngine::feedHistory (TrueStereoConvolver& c, int64 from, int64 to, bool crossfeed, FeedBuffers& buf)
+void ConvolutionEngine::feedHistory (TrueStereoConvolver& c, int64 from, int64 to, bool crossfeed, FeedBuffers& buf,
+                                     WeaveClock& clock)
 {
+    ClockShot shot;
+    {
+        SpinLock::ScopedLockType sl (clockLock);
+        shot = clockShot;
+    }
     const int size = history.getNumSamples();
     const int chunk = (int) buf.l.size();
     auto& l = buf.l; auto& r = buf.r; auto& sc = buf.sc;
@@ -245,7 +332,13 @@ void ConvolutionEngine::feedHistory (TrueStereoConvolver& c, int64 from, int64 t
             l[(size_t) i] = history.getSample (0, idx);
             r[(size_t) i] = history.getSample (1, idx);
         }
-        c.process (l.data(), r.data(), buf.streams, n, crossfeed, sc.data());
+        const float* const* gains = nullptr;
+        if (c.hasStrands())
+        {
+            fillGains (clock, shot.increment, n, buf);
+            gains = buf.gains.data();
+        }
+        c.process (l.data(), r.data(), buf.streams, n, crossfeed, sc.data(), nullptr, gains);
         pos += n;
     }
 }
@@ -275,7 +368,13 @@ bool ConvolutionEngine::loadIR (std::shared_ptr<const BuiltIR> ir, const std::fu
     const bool crossfeed = lastCrossfeed.load();
     FeedBuffers buf;
     buf.resize (std::max (1, maxBlock));
-    feedHistory (*pending, fed, w0, crossfeed, buf);
+    WeaveClock clock;
+    {
+        SpinLock::ScopedLockType sl (clockLock);
+        clock = clockShot.clock;
+        clock.advance ((double) (fed - clockShot.at) * clockShot.increment);
+    }
+    feedHistory (*pending, fed, w0, crossfeed, buf, clock);
     fed = w0;
 
     // chase the audio thread until only a small gap remains
@@ -283,17 +382,28 @@ bool ConvolutionEngine::loadIR (std::shared_ptr<const BuiltIR> ir, const std::fu
     {
         const int64 w = written.load (std::memory_order_acquire);
         if (w - fed <= 2048) break;
-        feedHistory (*pending, fed, w, crossfeed, buf);
+        feedHistory (*pending, fed, w, crossfeed, buf, clock);
         fed = w;
     }
 
     pendingFedUpTo = fed;
+    pendingClock = clock;
     {
         SpinLock::ScopedLockType sl (irLock);
         pendingIR = ir;
     }
     state.store (Ready, std::memory_order_release);
     return true;
+}
+
+void ConvolutionEngine::releaseRetired()
+{
+    if (! retired.load (std::memory_order_acquire)) return;
+    int expected = Idle;
+    if (! state.compare_exchange_strong (expected, Preparing)) return;
+    pending->unload();
+    retired.store (false, std::memory_order_release);
+    state.store (Idle, std::memory_order_release);
 }
 
 bool ConvolutionEngine::skipSilence (int n)
@@ -310,6 +420,12 @@ bool ConvolutionEngine::skipSilence (int n)
         done += len;
     }
     written.store (w + n, std::memory_order_release);
+    weaveClock.advance ((double) n * weaveIncrement);
+    {
+        SpinLock::ScopedLockType sl (clockLock);
+        clockShot.at = w + n;
+        clockShot.clock = weaveClock;
+    }
     return true;
 }
 
@@ -328,7 +444,7 @@ void ConvolutionEngine::process (const float* inL, const float* inR, float* outL
 }
 
 void ConvolutionEngine::process (const float* inL, const float* inR, const WetStreams& out, int n, bool crossfeed,
-                                 double takesPerSecond)
+                                 double takesPerSecond, const WeaveControl& weave)
 {
     lastCrossfeed.store (crossfeed);
 
@@ -338,7 +454,7 @@ void ConvolutionEngine::process (const float* inL, const float* inR, const WetSt
         for (int off = 0; off < n; off += maxBlock)
         {
             const int len = std::min (maxBlock, n - off);
-            process (inL + off, inR + off, out + off, len, crossfeed, takesPerSecond);
+            process (inL + off, inR + off, out + off, len, crossfeed, takesPerSecond, weave);
         }
         return;
     }
@@ -365,7 +481,7 @@ void ConvolutionEngine::process (const float* inL, const float* inR, const WetSt
     {
         const int64 upTo = written.load (std::memory_order_relaxed) - n;
         if (upTo > pendingFedUpTo)
-            feedHistory (*pending, pendingFedUpTo, upTo, crossfeed, audioFeed);
+            feedHistory (*pending, pendingFedUpTo, upTo, crossfeed, audioFeed, pendingClock);
         pendingFedUpTo = upTo;
         crossfadePos = 0;
         // the first response with takes starts at the first take, where the one before is
@@ -388,11 +504,26 @@ void ConvolutionEngine::process (const float* inL, const float* inR, const WetSt
     // 3. convolve (both responses at the same place in the sequence of their takes)
     const TakeClock clock { takePosition, std::max (0.0, takesPerSecond) / sampleRate };
     takePosition = std::fmod (takePosition + clock.increment * n, kTakeCycle);
-    active->process (inL, inR, out, n, crossfeed, scratch.data(), &clock);
+
+    weaveIncrement = std::max (0.0, weave.rate) / sampleRate;
+    const float* const* gains = nullptr;
+    if (active->hasStrands() || (state.load() == Fading && pending->hasStrands()))
+    {
+        fillGains (weaveClock, weaveIncrement, n, weaveFeed);
+        gains = weaveFeed.gains.data();
+    }
+    else
+        weaveClock.advance ((double) n * weaveIncrement);
+    {
+        SpinLock::ScopedLockType sl (clockLock);
+        clockShot = { written.load (std::memory_order_relaxed), weaveClock, weaveIncrement };
+    }
+
+    active->process (inL, inR, out, n, crossfeed, scratch.data(), &clock, gains);
 
     if (state.load() == Fading)
     {
-        pending->process (inL, inR, crossfade.streams, n, crossfeed, scratch.data(), &clock);
+        pending->process (inL, inR, crossfade.streams, n, crossfeed, scratch.data(), &clock, gains);
         for (size_t s = 0; s < out.ch.size(); ++s)
         {
             float* o = out.ch[s];
@@ -407,6 +538,7 @@ void ConvolutionEngine::process (const float* inL, const float* inR, const WetSt
         crossfadePos += n;
         if (crossfadePos >= crossfadeLength)
         {
+            retired.store (true, std::memory_order_release);
             std::swap (active, pending);
             {
                 SpinLock::ScopedLockType sl (irLock);

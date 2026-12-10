@@ -14,6 +14,9 @@
 #include "Processor.h"
 #include "Editor.h"
 #include <random>
+#if defined (__GLIBC__)
+ #include <malloc.h>
+#endif
 
 using namespace juce;
 using namespace concert7;
@@ -356,6 +359,9 @@ int cmdPlugin (double rate, int block)
     const auto st = proc.getStatus();
     std::cout << "default: " << st.category << " " << st.number << " " << st.presetName << ", decay param "
               << proc.getAPVTS().getParameter (ParamID::decay)->getCurrentValueAsText() << " (native " << st.nativeRT << ")" << std::endl;
+    std::cout << "Weave off here: these checks compare with the static response" << std::endl;
+    proc.setWeaveForChecks (false);
+    settle (proc, block, rate);
 
     {
         setParam (proc, ParamID::mix, 100.0f);
@@ -723,7 +729,7 @@ int cmdGui (const File& outDir, double rate, int block, int theme, float shotSca
         ed->tick();
     };
     shot ("collapsed");
-    for (int t = ambience::HexGui::kFlow ? 1 : 0; t <= 10; ++t)
+    for (int t = ambience::HexGui::kFlow ? 1 : 0; t <= 9; ++t)
     {
         gui.devShow (true, t);
         shot ("tab" + String (t));
@@ -775,7 +781,7 @@ int cmdGui (const File& outDir, double rate, int block, int theme, float shotSca
             sg.devMeterView (v);
             sshot ("surround-view" + String (v) + tag);
         }
-        sg.devShow (true, 9);
+        sg.devShow (true, 8);
         sshot ("surround-tab" + tag);
         sg.devShow (false, 1);
         sg.devMeterView (2);
@@ -816,9 +822,9 @@ int cmdGui (const File& outDir, double rate, int block, int theme, float shotSca
         click (dcx, 196, 2);
         std::cout << "decay double-click: " << value (ParamID::decay) << " s, native " << proc.getStatus().nativeRT << std::endl;
         if (std::abs (value (ParamID::decay) - proc.getStatus().nativeRT) > 0.05f) fail ("decay double-click to native");
-        gui.devShow (true, 7);
+        gui.devShow (true, 6);
         ed->setSize (gui.designWidth(), gui.designHeight());
-        shot ("tab7-before");
+        shot ("tab6-before");
         setParam (proc, ParamID::decay, 2.6f);
         setParam (proc, skyloom::SkyID::eqOn, 1.0f);
         setParam (proc, skyloom::SkyID::eqLoCutOn, 1.0f);
@@ -837,7 +843,7 @@ int cmdGui (const File& outDir, double rate, int block, int theme, float shotSca
         setParam (proc, skyloom::SkyID::eqHiCutOn, 1.0f);
         setParam (proc, skyloom::SkyID::eqHiCutFreq, 14000.0f);
         settle (proc, block, rate);
-        gui.devShow (true, 10);
+        gui.devShow (true, 9);
         ed->setSize (gui.designWidth(), gui.designHeight());
         shot ("readme");
         if (theme == 0)
@@ -1328,17 +1334,17 @@ int cmdGolden (const File& outFile, int block)
     struct Scene { const char* name; double rate; std::vector<std::pair<const char*, float>> set; bool lowCpu, half; };
     const std::vector<Scene> scenes {
         { "default", 48000, {}, false, false },
-        { "decay drift", 48000, { { ParamID::decay, 4.0f }, { ParamID::modDepth, 50.0f } }, false, false },
+        { "decay", 48000, { { ParamID::decay, 4.0f } }, false, false },
         { "late duck vlf gate", 48000, { { ParamID::duckAmount, 12.0f }, { ParamID::duckThreshold, -40.0f }, { skyloom::SkyID::vlfLevel, 0.0f },
                                          { skyloom::SkyID::gateAmount, 50.0f } }, false, false },
-        { "wet duck predelay echo chorus", 48000, { { skyloom::SkyID::duckMode, 1.0f }, { ParamID::duckAmount, 12.0f }, { ParamID::predelay, 40.0f },
-                                                    { ParamID::delayLevel, -10.0f }, { ParamID::modMode, 1.0f }, { ParamID::modDepth, 40.0f } }, false, false },
+        { "wet duck predelay echo", 48000, { { skyloom::SkyID::duckMode, 1.0f }, { ParamID::duckAmount, 12.0f }, { ParamID::predelay, 40.0f },
+                                             { ParamID::delayLevel, -10.0f } }, false, false },
         { "hall distance", 48000, { { ParamID::hallOn, 1.0f }, { ParamID::distOn, 1.0f } }, false, false },
         { "mono capture early late", 48000, { { skyloom::SkyID::input, 1.0f }, { ParamID::late, -6.0f }, { skyloom::SkyID::width, 60.0f } }, false, false },
         { "no crossfeed eq", 48000, { { skyloom::SkyID::input, 2.0f }, { skyloom::SkyID::eqOn, 1.0f }, { skyloom::SkyID::eqMidOn, 1.0f },
                                       { skyloom::SkyID::eqMidGain, 6.0f }, { skyloom::SkyID::loShelfGain, 4.0f } }, false, false },
         { "low cpu", 48000, { { ParamID::mix, 60.0f } }, true, false },
-        { "half rate", 96000, { { ParamID::modMode, 0.0f }, { ParamID::modDepth, 30.0f } }, false, true },
+        { "half rate", 96000, {}, false, true },
     };
     for (const auto& sc : scenes)
     {
@@ -1380,6 +1386,443 @@ int cmdGolden (const File& outFile, int block)
     return 0;
 }
 
+namespace weavecheck
+{
+using skyloom::WeaveConvolver;
+
+std::vector<double> fftConvolve (const std::vector<float>& a, const std::vector<float>& b)
+{
+    size_t n = 1;
+    while (n < a.size() + b.size()) n <<= 1;
+    audiofft::AudioFFT fft;
+    fft.init (n);
+    const size_t bins = audiofft::AudioFFT::ComplexSize (n);
+    std::vector<float> x (n, 0.0f), y (n, 0.0f), ar (bins), ai (bins), br (bins), bi (bins);
+    std::copy (a.begin(), a.end(), x.begin());
+    std::copy (b.begin(), b.end(), y.begin());
+    fft.fft (x.data(), ar.data(), ai.data());
+    fft.fft (y.data(), br.data(), bi.data());
+    for (size_t i = 0; i < bins; ++i)
+    {
+        const float r = ar[i] * br[i] - ai[i] * bi[i], m = ar[i] * bi[i] + ai[i] * br[i];
+        ar[i] = r; ai[i] = m;
+    }
+    fft.ifft (x.data(), ar.data(), ai.data());
+    return std::vector<double> (x.begin(), x.begin() + (long) (a.size() + b.size() - 1));
+}
+
+double residualDb (const std::vector<float>& outL, const std::vector<float>& outR, const std::vector<double>& refL,
+                   const std::vector<double>& refR, size_t len)
+{
+    double e = 0.0, s = 0.0;
+    for (size_t i = 0; i < len; ++i)
+    {
+        const double a = i < refL.size() ? refL[i] : 0.0, b = i < refR.size() ? refR[i] : 0.0;
+        e += (outL[i] - a) * (outL[i] - a) + (outR[i] - b) * (outR[i] - b);
+        s += a * a + b * b;
+    }
+    return 10.0 * std::log10 (std::max (e, 1e-300) / s);
+}
+
+int convolverExactness()
+{
+    const double sr = 48000.0;
+    const int K = WeaveClock::kTails, L = (int) (1.5 * sr), N = (int) (3.0 * sr);
+    std::mt19937 rng (7);
+    std::normal_distribution<float> gauss;
+    std::vector<WeaveConvolver::Response> tails ((size_t) K);
+    for (auto& t : tails)
+        for (auto& c : t)
+        {
+            c.resize ((size_t) L);
+            for (int i = 0; i < L; ++i) c[(size_t) i] = 0.1f * gauss (rng) * std::exp (-3.0f * (float) i / (float) L);
+        }
+    std::vector<float> x[2];
+    for (auto& v : x)
+    {
+        v.resize ((size_t) N);
+        for (int i = 0; i < N; ++i) v[(size_t) i] = (i > N / 3 && i < N / 2) ? 0.0f : gauss (rng);
+    }
+    std::vector<std::vector<float>> g ((size_t) K, std::vector<float> ((size_t) N, 0.0f));
+    WeaveClock clock;
+    const double inc = 3.0 / sr;
+    for (int i = 0; i < N; ++i)
+    {
+        const float d = std::min (1.0f, (float) i / (float) (N / 4));
+        const float angle = MathConstants<float>::halfPi * (float) clock.phase;
+        g[0][(size_t) i] += 1.0f - d;
+        g[(size_t) clock.current][(size_t) i] += d * std::cos (angle);
+        g[(size_t) clock.next][(size_t) i] += d * std::sin (angle);
+        clock.advance (inc);
+    }
+
+    int failures = 0;
+    for (bool crossfeed : { true, false })
+    {
+        std::vector<double> refL ((size_t) (N + L), 0.0), refR ((size_t) (N + L), 0.0);
+        for (int k = 0; k < K; ++k)
+        {
+            std::vector<float> gl ((size_t) N), gr ((size_t) N);
+            for (int i = 0; i < N; ++i)
+            {
+                gl[(size_t) i] = x[0][(size_t) i] * g[(size_t) k][(size_t) i];
+                gr[(size_t) i] = x[1][(size_t) i] * g[(size_t) k][(size_t) i];
+            }
+            const auto& t = tails[(size_t) k];
+            auto add = [] (std::vector<double>& dst, const std::vector<double>& v) {
+                for (size_t i = 0; i < std::min (dst.size(), v.size()); ++i) dst[i] += v[i];
+            };
+            add (refL, fftConvolve (gl, t[0]));
+            add (refR, fftConvolve (gr, t[3]));
+            if (crossfeed)
+            {
+                add (refR, fftConvolve (gl, t[1]));
+                add (refL, fftConvolve (gr, t[2]));
+            }
+        }
+        for (size_t headBlock : { (size_t) 64, (size_t) 256, (size_t) 1024 })
+        {
+            WeaveConvolver wc;
+            std::vector<const WeaveConvolver::Response*> list;
+            for (auto& t : tails) list.push_back (&t);
+            wc.init (headBlock, std::max<size_t> (8192, 4 * headBlock), list, true);
+            std::vector<float> outL ((size_t) (N + L), 0.0f), outR ((size_t) (N + L), 0.0f);
+            std::uniform_int_distribution<int> blockLen (1, 700);
+            const std::vector<float> zero ((size_t) (N + L), 0.0f);
+            for (int pos = 0; pos < N + L;)
+            {
+                const int n = std::min (blockLen (rng), N + L - pos);
+                std::array<const float*, WeaveClock::kTails> gp {};
+                for (int k = 0; k < K; ++k)
+                {
+                    bool any = false;
+                    for (int i = pos; i < std::min (N, pos + n) && ! any; ++i) any = g[(size_t) k][(size_t) i] != 0.0f;
+                    gp[(size_t) k] = any ? g[(size_t) k].data() + pos : nullptr;
+                }
+                const float* l = pos < N ? x[0].data() + pos : zero.data();
+                const float* r = pos < N ? x[1].data() + pos : zero.data();
+                if (pos < N && pos + n > N)
+                {
+                    const int head = N - pos;
+                    wc.process (l, r, gp.data(), outL.data() + pos, outR.data() + pos, (size_t) head, crossfeed);
+                    for (auto& p : gp) p = nullptr;
+                    wc.process (zero.data(), zero.data(), gp.data(), outL.data() + pos + head, outR.data() + pos + head,
+                                (size_t) (n - head), crossfeed);
+                }
+                else
+                {
+                    if (pos >= N) for (auto& p : gp) p = nullptr;
+                    wc.process (l, r, gp.data(), outL.data() + pos, outR.data() + pos, (size_t) n, crossfeed);
+                }
+                pos += n;
+            }
+            const double res = residualDb (outL, outR, refL, refR, (size_t) (N + L));
+            const bool ok = res < -100.0;
+            failures += ok ? 0 : 1;
+            std::cout << "convolver vs direct, crossfeed " << (crossfeed ? "on " : "off") << ", head block " << headBlock
+                      << ": " << String (res, 1) << " dB " << (ok ? "ok" : "FAIL") << std::endl;
+        }
+    }
+    return failures;
+}
+
+struct Run
+{
+    std::vector<float> l, r;
+    double seconds = 0.0;
+};
+
+Run runEngine (std::shared_ptr<const BuiltIR> ir, double sr, int block, const std::vector<float>& inL,
+               const std::vector<float>& inR)
+{
+    ConvolutionEngine eng;
+    eng.prepare (sr, block);
+    eng.loadIR (ir, {});
+    const int total = (int) inL.size() / block * block;
+    std::vector<float> out ((size_t) block * 2 * WetStreams::kNumStreams);
+    WetStreams ws;
+    for (size_t i = 0; i < ws.ch.size(); ++i) ws.ch[i] = out.data() + i * (size_t) block;
+    Run r;
+    r.l.assign ((size_t) total, 0.0f);
+    r.r.assign ((size_t) total, 0.0f);
+    const auto t0 = std::chrono::steady_clock::now();
+    for (int pos = 0; pos < total; pos += block)
+    {
+        eng.process (inL.data() + pos, inR.data() + pos, ws, block, true);
+        for (int s = 0; s < WetStreams::kNumStreams; ++s)
+            for (int i = 0; i < block; ++i)
+            {
+                r.l[(size_t) (pos + i)] += ws.l (s)[i];
+                r.r[(size_t) (pos + i)] += ws.r (s)[i];
+            }
+    }
+    r.seconds = std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count();
+    return r;
+}
+
+int onsetOf (const BuiltIR& ir)
+{
+    std::vector<double> power ((size_t) ir.length(), 0.0);
+    for (const auto* part : { &ir.ch, &ir.late })
+        for (const auto& x : *part)
+            for (size_t n = 0; n < x.size(); ++n) power[n] += (double) x[n] * x[n];
+    const double peak = *std::max_element (power.begin(), power.end());
+    for (size_t n = 0; n < power.size(); ++n)
+        if (power[n] > 0.01 * peak) return (int) n;
+    return 0;
+}
+
+const std::vector<std::pair<double, double>> kWindows { { 0.003, 0.01 }, { 0.01, 0.04 }, { 0.04, 0.16 }, { 0.16, 0.32 },
+                                                         { 0.32, 0.55 }, { 0.6, 1.2 } };
+
+double targetShare (double from, double to)
+{
+    double s = 0.0;
+    const int steps = 200;
+    for (int i = 0; i < steps; ++i) s += concert7::weaveShare (from + (to - from) * (i + 0.5) / steps);
+    return s / steps;
+}
+
+int engineChecks (const File& dir, const String& id)
+{
+    const double sr = 48000.0;
+    const int block = 256;
+    Library lib;
+    lib.scan (dir);
+    const auto* p = lib.find (id);
+    if (p == nullptr) { std::cout << "no program " << id << std::endl; return 1; }
+    String err;
+    auto src = skyloom::loadProgram (*p, Routing::TrueStereo, sr, err);
+    if (src == nullptr) { std::cout << err << std::endl; return 1; }
+
+    int failures = 0;
+    for (bool split : { false, true })
+    {
+        DesignParams d;
+        d.decay = src->nativeRT;
+        d.splitLate = split;
+        std::shared_ptr<const BuiltIR> still = designIR (*src, nullptr, d);
+        d.strandCount = WeaveClock::kTails - 1;
+        auto t0 = std::chrono::steady_clock::now();
+        std::shared_ptr<const BuiltIR> ir = designIR (*src, nullptr, d);
+        const double build = std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count();
+        const int onset = onsetOf (*still);
+        std::cout << id << (split ? ", early and late apart" : ", one response") << ": " << ir->chStrands.size() << " + "
+                  << ir->lateStrands.size() << " strands of " << String ((ir->chStrands.empty() ? 0 : ir->chStrands[0][0].size()) / sr, 2)
+                  << " s, build " << String (build, 2) << " s" << std::endl;
+
+        double worst = 0.0;
+        for (auto [part, strands] : { std::pair { &still->ch, &ir->chStrands }, std::pair { &still->late, &ir->lateStrands } })
+            for (size_t k = 0; k < strands->size(); ++k)
+            {
+                double xy = 0.0, xx = 0.0, yy = 0.0;
+                for (int c : { 0, 1, 2, 3 })
+                    for (size_t i = 0; i < (*strands)[k][(size_t) c].size() && i < (*part)[(size_t) c].size(); ++i)
+                    {
+                        const double a = (*part)[(size_t) c][i], b = (*strands)[k][(size_t) c][i];
+                        xy += a * b; xx += a * a; yy += b * b;
+                    }
+                if (yy > 0.0) worst = std::max (worst, std::abs (xy / std::sqrt (xx * yy)));
+            }
+        std::cout << "  strands vs the response: largest correlation " << String (worst, 3) << std::endl;
+        if (worst > 0.1) { ++failures; std::cout << "FAIL strands correlate with the response" << std::endl; }
+
+        const int hits = 8, span = (int) (1.3 * sr), gap = still->length() + (int) (0.5 * sr);
+        std::vector<int> at;
+        for (int h = 0; h < hits; ++h) at.push_back ((int) (sr + h * gap + 0.37 * (h % 3) * sr + 0.113 * h * sr));
+        const int total = at.back() + span + 4 * block;
+        std::vector<float> inL ((size_t) total, 0.0f), inR ((size_t) total, 0.0f);
+        for (int a : at) inL[(size_t) a] = 1.0f;
+        const auto moving = runEngine (ir, sr, block, inL, inR);
+        const auto fixed = runEngine (still, sr, block, inL, inR);
+        std::cout << "  " << hits << " impulses through the engine, share of the power that differs between them (target from the measured curve):" << std::endl;
+        for (auto [from, to] : kWindows)
+        {
+            const int a0 = onset + (int) (from * sr), a1 = onset + (int) (to * sr);
+            double v = 0.0, c = 0.0, eM = 0.0, eF = 0.0;
+            for (int i = a0; i < a1; ++i)
+                for (const auto* ch : { &moving.l, &moving.r })
+                {
+                    double m = 0.0;
+                    for (int a : at) m += (*ch)[(size_t) (a + i)];
+                    m /= hits;
+                    for (int a : at) { const double x = (*ch)[(size_t) (a + i)]; v += (x - m) * (x - m); eM += x * x; }
+                    c += m * m;
+                }
+            for (int i = a0; i < a1; ++i)
+                for (const auto* ch : { &fixed.l, &fixed.r })
+                    for (int a : at) eF += (double) (*ch)[(size_t) (a + i)] * (*ch)[(size_t) (a + i)];
+            const double share = (v / (hits - 1)) / (v / (hits - 1) + c);
+            const double target = targetShare (from, to);
+            const double level = 10.0 * std::log10 (eM / eF);
+            std::cout << "    " << String (1000 * from, 0) << " .. " << String (1000 * to, 0) << " ms: " << String (100 * share, 2)
+                      << " % (" << String (100 * target, 2) << " %), level vs static " << String (level, 2) << " dB" << std::endl;
+            const bool ok = target > 0.0 ? share > 0.4 * target && share < 1.8 * target : share < 0.001;
+            if (! ok || std::abs (level) > 0.5) { ++failures; std::cout << "FAIL movement off the curve" << std::endl; }
+        }
+
+        const int secs = 20;
+        std::mt19937 rng (11);
+        std::normal_distribution<float> gauss;
+        std::vector<float> nL ((size_t) (secs * sr)), nR ((size_t) (secs * sr));
+        for (size_t i = 0; i < nL.size(); ++i) { nL[i] = 0.1f * gauss (rng); nR[i] = 0.1f * gauss (rng); }
+        const auto a = runEngine (still, sr, block, nL, nR);
+        const auto b = runEngine (ir, sr, block, nL, nR);
+        auto level = [&] (const Run& r) {
+            double e = 0.0;
+            for (size_t i = (size_t) (8 * sr); i < r.l.size(); ++i) e += (double) r.l[i] * r.l[i] + (double) r.r[i] * r.r[i];
+            return 10.0 * std::log10 (e);
+        };
+        const double change = level (b) - level (a);
+        std::cout << "  steady noise: level change " << String (change, 2) << " dB, CPU " << String (100.0 * a.seconds / secs, 2)
+                  << " % static, " << String (100.0 * b.seconds / secs, 2) << " % with Weave" << std::endl;
+        if (std::abs (change) > 0.2) { ++failures; std::cout << "FAIL Weave changed the level" << std::endl; }
+    }
+    return failures;
+}
+
+double residentMb()
+{
+   #if defined (__GLIBC__)
+    const auto m = mallinfo2();
+    return (double) (m.uordblks + m.hblkhd) / 1048576.0;
+   #else
+    return 0.0;
+   #endif
+}
+
+int processorLoad()
+{
+    using Set = AudioChannelSet;
+    const double rate = 48000.0;
+    const int block = 512;
+    int failures = 0;
+    for (auto [name, set] : { std::pair<const char*, Set> { "stereo", Set::stereo() }, { "7.1.4", Set::create7point1point4() } })
+    {
+        const double base = residentMb();
+        skyloom::SkyloomProcessor proc;
+        AudioProcessor::BusesLayout layout;
+        layout.inputBuses.add (set);
+        layout.inputBuses.add (Set::disabled());
+        layout.outputBuses.add (set);
+        proc.setBusesLayout (layout);
+        proc.setRateAndBufferSizeDetails (rate, block);
+        proc.prepareToPlay (rate, block);
+        proc.setWeaveForChecks (false);
+        settle (proc, block, rate);
+        const int nCh = set.size();
+        auto run = [&] (double seconds) {
+            AudioBuffer<float> buf (nCh, block);
+            MidiBuffer midi;
+            Random rng (5);
+            const int blocks = (int) (seconds * rate) / block;
+            double busy = 0.0, peak = 0.0;
+            bool finite = true;
+            for (int b = 0; b < blocks; ++b)
+            {
+                for (int c = 0; c < nCh; ++c)
+                    for (int i = 0; i < block; ++i) buf.setSample (c, i, 0.05f * (rng.nextFloat() - 0.5f));
+                const auto t0 = std::chrono::steady_clock::now();
+                proc.processBlock (buf, midi);
+                busy += std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count();
+                for (int c = 0; c < nCh; ++c)
+                    for (int i = 0; i < block; ++i)
+                    {
+                        const float v = buf.getSample (c, i);
+                        finite = finite && std::isfinite (v);
+                        peak = std::max (peak, (double) std::abs (v));
+                    }
+            }
+            return std::make_tuple (100.0 * busy / seconds, peak, finite);
+        };
+        auto [cpuOff, peakOff, okOff] = run (6.0);
+        const double memOff = residentMb() - base;
+        proc.setWeaveForChecks (true);
+        settle (proc, block, rate);
+        auto [cpuOn, peakOn, okOn] = run (6.0);
+        const double memOn = residentMb() - base;
+        setParam (proc, ParamID::early, -1.0f);
+        settle (proc, block, rate);
+        auto [cpu2, peak2, ok2] = run (6.0);
+        Thread::sleep (300);
+        const double memAfter = residentMb() - base;
+        std::cout << name << " (" << proc.numPlanes() << " planes): Weave off " << String (cpuOff, 2) << " % CPU, "
+                  << String (memOff, 0) << " MB; on " << String (cpuOn, 2) << " % CPU, " << String (memOn, 0)
+                  << " MB; after a rebuild " << String (cpu2, 2) << " % CPU, " << String (memAfter, 0) << " MB" << std::endl;
+        if (! (okOff && okOn && ok2) || peakOn > 4.0 * std::max (peakOff, 1e-6)) { ++failures; std::cout << "FAIL output" << std::endl; }
+    }
+    return failures;
+}
+
+int processorTones()
+{
+    const double rate = 48000.0;
+    const int block = 512;
+    skyloom::SkyloomProcessor proc;
+    proc.setPlayConfigDetails (2, 2, rate, block);
+    proc.prepareToPlay (rate, block);
+    settle (proc, block, rate);
+    setParam (proc, ParamID::mix, 100.0f);
+    std::cout << "plugin output, mix 100 %, held tones (16 from 200 Hz to 5 kHz), level at the tone in 50 ms windows, " << proc.getStatus().presetName << ":" << std::endl;
+    for (bool on : { false, true })
+    {
+        proc.setWeaveForChecks (on);
+        settle (proc, block, rate);
+        double sumSd = 0.0, sumRange = 0.0;
+        for (int t = 0; t < 16; ++t)
+        {
+            const double f = 200.0 * std::pow (25.0, t / 15.0);
+            const int total = (int) (12 * rate) / block, from = (int) (6 * rate), win = (int) (0.05 * rate);
+            std::vector<float> out ((size_t) (total * block));
+            AudioBuffer<float> buf (2, block);
+            MidiBuffer midi;
+            for (int b = 0; b < total; ++b)
+            {
+                for (int i = 0; i < block; ++i)
+                {
+                    const float v = 0.1f * (float) std::sin (2.0 * MathConstants<double>::pi * f * (double) (b * block + i) / rate);
+                    buf.setSample (0, i, v);
+                    buf.setSample (1, i, v);
+                }
+                proc.processBlock (buf, midi);
+                std::copy (buf.getReadPointer (0), buf.getReadPointer (0) + block, out.begin() + b * block);
+            }
+            std::vector<double> db;
+            for (int a0 = from; a0 + win <= (int) out.size(); a0 += win)
+            {
+                double re = 0.0, im = 0.0;
+                for (int i = a0; i < a0 + win; ++i)
+                {
+                    const double ph = 2.0 * MathConstants<double>::pi * f * (double) i / rate;
+                    re += out[(size_t) i] * std::cos (ph);
+                    im += out[(size_t) i] * std::sin (ph);
+                }
+                db.push_back (10.0 * std::log10 (re * re + im * im + 1e-30));
+            }
+            double m = 0.0, q = 0.0, lo = 1e9, hi = -1e9;
+            for (double v : db) { m += v; lo = std::min (lo, v); hi = std::max (hi, v); }
+            m /= (double) db.size();
+            for (double v : db) q += (v - m) * (v - m);
+            sumSd += std::sqrt (q / (double) db.size());
+            sumRange += hi - lo;
+        }
+        std::cout << "  Weave " << (on ? "on " : "off") << ": spread " << String (sumSd / 16, 2) << " dB, range " << String (sumRange / 16, 1) << " dB" << std::endl;
+    }
+    return 0;
+}
+} // namespace weavecheck
+
+int cmdWeave (const File& dir, const String& id)
+{
+    MessageManager::getInstance();
+    int failures = weavecheck::convolverExactness();
+    failures += weavecheck::engineChecks (dir, id);
+    failures += weavecheck::processorLoad();
+    failures += weavecheck::processorTones();
+    std::cout << (failures == 0 ? "weave: all ok" : "weave: FAILURES " + String (failures)) << std::endl;
+    return failures == 0 ? 0 : 1;
+}
+
 int main (int argc, char* argv[])
 {
     ScopedJuceInitialiser_GUI juce;
@@ -1401,6 +1844,7 @@ int main (int argc, char* argv[])
     if (cmd == "surround") return cmdSurround (rate, opt ("--block", "512").getIntValue());
     if (cmd == "sursweep") return cmdSurAll (rate, opt ("--block", "512").getIntValue(), args.contains ("--quick"));
     if (cmd == "rt") { StringArray n; for (int i = 1; i < args.size(); ++i) n.add (args[i]); return cmdRt (n); }
+    if (cmd == "weave") return cmdWeave (dir, opt ("--program", "Halls/Large Hall"));
     if (cmd == "golden") return cmdGolden (File::getCurrentWorkingDirectory().getChildFile (opt ("--out", "build/golden.f32")), opt ("--block", "512").getIntValue());
     if (cmd == "plugin") return cmdPlugin (rate, opt ("--block", "512").getIntValue());
     if (cmd == "gui") return cmdGui (File::getCurrentWorkingDirectory().getChildFile (opt ("--out", "build/gui")), rate, opt ("--block", "512").getIntValue(), opt ("--theme", "0").getIntValue(), opt ("--scale", "1").getFloatValue());

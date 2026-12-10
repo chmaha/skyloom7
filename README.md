@@ -11,7 +11,8 @@ Skyloom 7 plays 134 programs of real hardware-reverb captures (Samplicity's M7 i
 - **Decay Time** rebuilds the captured response to any reverb time from 0.2 to 30 s, with low and high multipliers and five rebuild modes (Sabine is the most natural). Double-click the knob to return to the program's own decay, measured the ISO 3382 way (T mid).
 - **Early / Late** balance, early-reflection **patterns** borrowed from other programs, separate roll-offs, pre-delay with tempo sync, and IR offset.
 - **VLF**: a very-low-frequency reverb layer with its own decay time.
-- **Echoes**, **tone** shelves, **motion** (vibrato, chorus, drift), **Smooth** for evening out the grain of the tail.
+- **Echoes**, **tone** shelves, **Smooth** for evening out the grain of the tail.
+- **Weave**: always on, the slight capture-to-capture movement of the hardware (the early reflections shimmer a little, the tail stays put). Low CPU turns it off.
 - **Dynamics**: a gate and a ducker (Late or whole-reverb ducking, from the main input or the sidechain).
 - **Space**: a hall model (volume, absorption) and source placement (distance, source size, mic spacing, direct-sound tone and air).
 - **Master Equaliser**: lo cut, three shelf/bell bands and hi cut on the reverb.

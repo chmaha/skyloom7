@@ -38,7 +38,7 @@
   <div class="wrap">
     <div class="eyebrow">Free &amp; open source &middot; VST3 &middot; CLAP &middot; AU &middot; Linux, macOS, Windows</div>
     <h1>Real hardware reverb,<br><em>shaped your way.</em></h1>
-    <p class="lead">Skyloom 7 plays 134 programs captured from a classic hardware reverb, from intimate rooms to vast churches, in true stereo. Then it goes further than playback: rebuild any program to a new decay time, rebalance early and late, borrow early reflections from another space, add a very-low-frequency layer, modulation, a gate or ducking, and finish with a five-band Master Equaliser. On a surround track every speaker pair gets its own decorrelated reverb, up to 9.1.6.</p>
+    <p class="lead">Skyloom 7 plays 134 programs captured from a classic hardware reverb, from intimate rooms to vast churches, in true stereo and with the slight movement of the hardware itself. Then it goes further than playback: rebuild any program to a new decay time, rebalance early and late, borrow early reflections from another space, add a very-low-frequency layer, a gate or ducking, and finish with a five-band Master Equaliser. On a surround track every speaker pair gets its own decorrelated reverb, up to 9.1.6.</p>
     <div class="cta">
       <a class="btn primary" href="#download">Download</a>
       <a class="btn ghost" href="Skyloom7-Manual.pdf">Read the manual</a>
@@ -82,8 +82,8 @@
       </div>
       <div class="card">
         <div class="icon"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16c3 0 4-8 9-8s6 8 9 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
-        <h3>Tone, motion, dynamics, EQ</h3>
-        <p>Shelves and roll-offs, Drift and Chorus modulation, Smooth, a gate, a ducker with sidechain, echo voices, a hall model with source distance, and a five-band Master Equaliser on the reverb.</p>
+        <h3>Tone, dynamics, EQ</h3>
+        <p>Shelves and roll-offs, Smooth, a gate, a ducker with sidechain, echo voices, a hall model with source distance, and a five-band Master Equaliser on the reverb.</p>
       </div>
       <div class="card">
         <div class="icon"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/></svg></div>
@@ -144,7 +144,7 @@
         <li data-n="13"><span class="n">13</span><div><b>Level, Width</b><span>Reverb level, &minus;48 to +24 dB; stereo width of the reverb, 0 to 100&nbsp;%.</span></div></li>
         <li data-n="14"><span class="n">14</span><div><b>Output</b><span>Level of the whole plugin output, &minus;24 to +12 dB.</span></div></li>
         <li data-n="15"><span class="n">15</span><div><b>Levels</b><span>In, reverb, VLF and out on one dB scale; per speaker row on surround tracks.</span></div></li>
-        <li data-n="16"><span class="n">16</span><div><b>Advanced Controls</b><span>Opens the Decay, Early, Echoes, Tone, Motion, Dynamics, Space, Options and Surround pages.</span></div></li>
+        <li data-n="16"><span class="n">16</span><div><b>Advanced Controls</b><span>Opens the Decay, Early, Echoes, Tone, Dynamics, Space, Options and Surround pages.</span></div></li>
         <li data-n="17"><span class="n">17</span><div><b>Expand / collapse</b><span>Shows or hides the panel below the main window.</span></div></li>
         <li data-n="18"><span class="n">18</span><div><b>Master Equaliser</b><span>Opens the five-band EQ; the power icon switches it on and off.</span></div></li>
       </ol>
@@ -157,7 +157,7 @@
     <div class="sec-head">
       <div class="eyebrow">Advanced Controls</div>
       <h2>Shape it further</h2>
-      <p>Nine pages and a Master Equaliser below the main controls.</p>
+      <p>Eight pages and a Master Equaliser below the main controls.</p>
     </div>
     <div data-tabs>
       <div class="tabs" role="tablist" aria-label="Advanced pages">
@@ -165,7 +165,6 @@
         <button role="tab" id="t-early" aria-controls="p-early" aria-selected="false" tabindex="-1">Early</button>
         <button role="tab" id="t-echoes" aria-controls="p-echoes" aria-selected="false" tabindex="-1">Echoes</button>
         <button role="tab" id="t-tone" aria-controls="p-tone" aria-selected="false" tabindex="-1">Tone</button>
-        <button role="tab" id="t-motion" aria-controls="p-motion" aria-selected="false" tabindex="-1">Motion</button>
         <button role="tab" id="t-dynamics" aria-controls="p-dynamics" aria-selected="false" tabindex="-1">Dynamics</button>
         <button role="tab" id="t-space" aria-controls="p-space" aria-selected="false" tabindex="-1">Space</button>
         <button role="tab" id="t-options" aria-controls="p-options" aria-selected="false" tabindex="-1">Options</button>
@@ -201,13 +200,6 @@
           <li><b>High Shelf, High Gain</b>High shelf on the reverb, 1 to 20 kHz, &plusmn;18 dB.</li>
         </ul>
       </div>
-      <div role="tabpanel" id="p-motion" aria-labelledby="t-motion" hidden>
-        <div class="shot"><img data-shot="panel-motion" src="img/ember/panel-motion.webp" alt="Motion page" width="1592" height="252"></div>
-        <ul class="kv">
-          <li><b>Motion</b>Modulation type: Drift (the most natural), Chorus, Drift + Chorus or Vibrato.</li>
-          <li><b>Depth, Rate</b>Amount of modulation, 0 to 100&nbsp;%, at 0.05 to 4 Hz.</li>
-        </ul>
-      </div>
       <div role="tabpanel" id="p-dynamics" aria-labelledby="t-dynamics" hidden>
         <div class="shot"><img data-shot="panel-dynamics" src="img/ember/panel-dynamics.webp" alt="Dynamics page" width="1592" height="252"></div>
         <ul class="kv">
@@ -229,7 +221,7 @@
         <ul class="kv">
           <li><b>Input</b>True Stereo, the program's Mono to Stereo capture, or No Crossfeed (each side to itself).</li>
           <li><b>Smooth, IR Offset</b>Evens out the grain of the tail; starts the response later or adds a gap before it (&plusmn;5 s).</li>
-          <li><b>Low CPU, Half Rate</b>Larger convolution blocks (about 85 ms of latency) or convolution at half the sample rate.</li>
+          <li><b>Low CPU, Half Rate</b>Larger convolution blocks without Weave (about 85 ms of latency) or convolution at half the sample rate.</li>
           <li><b>Keep On Preset</b>Groups of controls that keep their settings when you change program, shared by every instance.</li>
         </ul>
       </div>

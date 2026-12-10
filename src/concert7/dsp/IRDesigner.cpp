@@ -10,6 +10,7 @@
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <cmath>
 #include <future>
+#include <tuple>
 #include <algorithm>
 #include <limits>
 #include <atomic>
@@ -58,6 +59,7 @@ namespace
     constexpr float kVariantMatchSeconds = 0.01f; // late variant: block length of its energy match
     constexpr float kVariantMaxGain   = 4.0f;
     constexpr int64 kVariantSeed      = 0x7a11;
+    constexpr int64 kWeaveSeed         = 0x3a7e0000;
     constexpr double kOwnTakeCorrelation = 0.5; // split captures: a take below this correlation is a variant of its own
     constexpr double kSameTakeCorrelation = 0.9999; // ... reflections above it are the same as the first take's
     constexpr float kShapeSmoothing   = 0.125f; // shape of a decay: smoothed over +- this share of the band's RT,
@@ -490,6 +492,31 @@ namespace
     std::vector<int> channelsOf (const BuiltIR& ir) { return ir.trueStereo ? std::vector<int> { 0, 1, 2, 3 } : std::vector<int> { 0, 3 }; }
 } // namespace
 
+float weaveShare (double t)
+{
+    if (t <= 0.0 || t >= kWeaveEndSeconds) return 0.0f;
+    if (t < kWeaveRiseSeconds)
+    {
+        const double s = std::sin (0.5 * kPi * t / kWeaveRiseSeconds);
+        return (float) (kWeaveShare * s * s);
+    }
+    if (t < kWeaveHoldSeconds) return kWeaveShare;
+    return (float) (kWeaveShare * std::exp (-(t - kWeaveHoldSeconds) / kWeaveFallSeconds));
+}
+
+static void decorrelateStrands (const BuiltIR& ir, BuiltIR& out, const std::vector<int>& chans, int64 seed)
+{
+    const int small = shortStftSizeFor (ir.sampleRate);
+    std::vector<std::future<void>> jobs;
+    for (auto [from, to, salt] : { std::tuple { &ir.chStrands, &out.chStrands, (int64) 0x2f1 },
+                                   std::tuple { &ir.lateStrands, &out.lateStrands, (int64) 0x51ed } })
+        for (size_t k = 0; k < from->size(); ++k)
+            jobs.push_back (std::async (std::launch::async, [=, &ir] {
+                (*to)[k] = makeVariant ((*from)[k], chans, ir.sampleRate, seed + salt + 104729 * (int64) (k + 1), small);
+            }));
+    for (auto& j : jobs) j.get();
+}
+
 std::shared_ptr<BuiltIR> decorrelateIR (const BuiltIR& ir, int64 seed)
 {
     auto out = std::make_shared<BuiltIR> (ir);
@@ -502,6 +529,7 @@ std::shared_ptr<BuiltIR> decorrelateIR (const BuiltIR& ir, int64 seed)
         out->late = makeVariant (ir.late, chans, sr, seed + 0x51ed, 0);
         if (ir.hasVariant())
             out->variant = makeVariant (ir.variant, chans, sr, seed + 0x2b7d, 0);
+        decorrelateStrands (ir, *out, chans, seed);
         return out;
     }
     const int len = (int) ir.ch[(size_t) chans.front()].size();
@@ -525,6 +553,7 @@ std::shared_ptr<BuiltIR> decorrelateIR (const BuiltIR& ir, int64 seed)
     for (int c : chans)
         for (int n = 0; n < len; ++n)
             out->ch[(size_t) c][(size_t) n] = e[(size_t) c][(size_t) n] + l[(size_t) c][(size_t) n];
+    decorrelateStrands (ir, *out, chans, seed);
     return out;
 }
 
@@ -533,9 +562,15 @@ std::shared_ptr<BuiltIR> monoIR (const BuiltIR& ir)
     auto out = std::make_shared<BuiltIR> (ir);
     const auto chans = channelsOf (ir);
     const float g = 0.70710678f;
-    for (auto* set : { &out->ch, &out->late, &out->variant })
+    std::vector<std::pair<std::array<std::vector<float>, 4>*, const std::array<std::vector<float>, 4>*>> sets {
+        { &out->ch, &ir.ch }, { &out->late, &ir.late }, { &out->variant, &ir.variant } };
+    for (size_t k = 0; k < ir.chStrands.size(); ++k)
+        sets.push_back ({ &out->chStrands[k], &ir.chStrands[k] });
+    for (size_t k = 0; k < ir.lateStrands.size(); ++k)
+        sets.push_back ({ &out->lateStrands[k], &ir.lateStrands[k] });
+    for (auto [set, src] : sets)
     {
-        const auto& from = set == &out->ch ? ir.ch : (set == &out->late ? ir.late : ir.variant);
+        const auto& from = *src;
         if (from[(size_t) chans.front()].empty()) continue;
         size_t len = 0;
         for (int c : chans) len = std::max (len, from[(size_t) c].size());
@@ -558,7 +593,7 @@ bool DesignParams::operator== (const DesignParams& o) const
         && vlfDb == o.vlfDb && erRolloffHz == o.erRolloffHz && lateRolloffHz == o.lateRolloffHz
         && delayMs == o.delayMs && delayDb == o.delayDb && lowFreq == o.lowFreq && lowMult == o.lowMult
         && highFreq == o.highFreq && highMult == o.highMult && smooth == o.smooth
-        && splitLate == o.splitLate && lateVariant == o.lateVariant && takes == o.takes && lateOffsetMs == o.lateOffsetMs;
+        && splitLate == o.splitLate && lateVariant == o.lateVariant && strandCount == o.strandCount && takes == o.takes && lateOffsetMs == o.lateOffsetMs;
 }
 
 //==============================================================================
@@ -1492,6 +1527,8 @@ public:
         fillDisplay();
         if (p.splitLate)
             splitForModulation();
+        if (p.strandCount > 0)
+            weaveStrands();
     }
 
 private:
@@ -2223,6 +2260,63 @@ private:
         out.rtTarget.resize (src.bandRT.size());
         for (size_t b = 0; b < src.bandRT.size(); ++b)
             out.rtTarget[b] = bandTarget (b);
+    }
+
+    // ---- Weave: the moving part of the response in versions of its own
+    int responseOnset() const
+    {
+        const int len = out.length();
+        std::vector<double> power ((size_t) len, 0.0);
+        for (const auto* part : { &out.ch, &out.late })
+            for (int c : chans)
+            {
+                const auto& x = (*part)[(size_t) c];
+                for (size_t n = 0; n < x.size(); ++n)
+                    power[n] += (double) x[n] * x[n];
+            }
+        const double peak = power.empty() ? 0.0 : *std::max_element (power.begin(), power.end());
+        for (int n = 0; n < len; ++n)
+            if (power[(size_t) n] > 0.01 * peak) return n;
+        return 0;
+    }
+
+    void weaveStrands()
+    {
+        const int onset = responseOnset();
+        const int end = onset + (int) std::ceil (kWeaveEndSeconds * sr);
+        std::vector<float> keep ((size_t) end), move ((size_t) end);
+        for (int n = 0; n < end; ++n)
+        {
+            const float share = weaveShare ((n - onset) / sr);
+            keep[(size_t) n] = std::sqrt (1.0f - share);
+            move[(size_t) n] = std::sqrt (share);
+        }
+        auto weave = [&] (std::array<std::vector<float>, 4>& part, std::vector<std::array<std::vector<float>, 4>>& strands,
+                          int64 seed) {
+            const int len = std::min (end, (int) part[(size_t) chans.front()].size());
+            strands.clear();
+            if (len <= onset) return;
+            std::array<std::vector<float>, 4> head;
+            for (int c : chans)
+                head[(size_t) c].assign (part[(size_t) c].begin(), part[(size_t) c].begin() + len);
+            strands.assign ((size_t) p.strandCount, {});
+            std::vector<std::future<void>> jobs;
+            for (int k = 0; k < p.strandCount; ++k)
+                jobs.push_back (std::async (std::launch::async, [&, k] {
+                    auto v = makeVariant (head, chans, sr, seed + 7919 * (k + 1), shortStftSizeFor (sr));
+                    for (int c : chans)
+                        for (int n = 0; n < len; ++n)
+                            v[(size_t) c][(size_t) n] *= move[(size_t) n];
+                    strands[(size_t) k] = std::move (v);
+                }));
+            for (auto& j : jobs) j.get();
+            for (int c : chans)
+                for (int n = 0; n < len; ++n)
+                    part[(size_t) c][(size_t) n] *= keep[(size_t) n];
+        };
+        weave (out.ch, out.chStrands, kWeaveSeed);
+        if (out.hasLate())
+            weave (out.late, out.lateStrands, kWeaveSeed + 0x1d3);
     }
 
     // ---- modulation: early part, late reverb and its variant as responses of their own

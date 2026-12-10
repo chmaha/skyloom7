@@ -145,6 +145,7 @@ struct DesignParams
     float smooth = 0.0f;         // 0 .. 1: evens out resonances and envelope bumps of the late reverb
     bool splitLate = false;      // modulation: the late reverb as a response of its own (BuiltIR::late)
     bool lateVariant = false;    // modulation: plus its variant (BuiltIR::variant), needs splitLate
+    int strandCount = 0;         // Weave: other versions of the response that the convolution moves between (BuiltIR::chStrands, lateStrands)
     // split captures only:
     TakeMode takes = TakeMode::Off; // the other takes as responses of their own (BuiltIR::earlyTakes, lateTakes), needs splitLate
     float lateOffsetMs = 0.0f;   // moves the late block against the reflections: < 0 earlier, at most up to its first sound
@@ -165,6 +166,10 @@ struct BuiltIR
     std::array<std::vector<float>, 4> late, variant;
     bool hasLate() const { return ! late[0].empty(); }
     bool hasVariant() const { return ! variant[0].empty(); }
+    // DesignParams::strandCount: ch and late keep the part of the response that stays (weaveShare), every strand
+    // is the moving part with its own fine structure: ch + one strand (late + one strand) has the energy of the
+    // response at every moment. The strands end at kWeaveEndSeconds after the onset.
+    std::vector<std::array<std::vector<float>, 4>> chStrands, lateStrands;
 
     // DesignParams::takes: the other takes of the early part (like ch) and of the late reverb (like late), and the
     // correlation of neighbours in the sequence of all takes: takeRho[k] of take k with take k + 1, the last with
@@ -192,6 +197,13 @@ struct BuiltIR
 };
 
 std::shared_ptr<BuiltIR> decorrelateIR (const BuiltIR& ir, juce::int64 seed);
+
+/** Weave: the share of the response's power that moves from one version to the next, against the time after its
+    onset. Measured on a classic hardware hall's multi-capture sets: the reflections move a little, the tail not. */
+inline constexpr float kWeaveShare = 0.045f;
+inline constexpr double kWeaveRiseSeconds = 0.003, kWeaveHoldSeconds = 0.16, kWeaveFallSeconds = 0.06,
+                        kWeaveEndSeconds = 0.55;
+float weaveShare (double secondsAfterOnset);
 std::shared_ptr<BuiltIR> monoIR (const BuiltIR& ir);
 
 /** Loads the files of a preset into a SourceIR at the given host rate. */

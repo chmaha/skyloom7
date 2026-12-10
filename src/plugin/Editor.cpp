@@ -25,7 +25,6 @@ const char* idOf (int k)
         case 22: return ParamID::irOffset;     case 23: return ParamID::erPattern;   case 24: return ParamID::erRolloff;
         case 25: return ParamID::lateRolloff;  case 26: return ParamID::delayTime;   case 27: return ParamID::delayLevel;
         case 28: return ParamID::delaySync;    case 29: return ParamID::delayNote;
-        case 31: return ParamID::modMode;      case 32: return ParamID::modDepth;    case 33: return ParamID::modRate;
         case 34: return ParamID::duckSidechain; case 35: return ParamID::predelaySync; case 36: return ParamID::predelayNote;
         case 38: return SkyID::input;          case 39: return ParamID::gain;        case 40: return ParamID::early;
         case 41: return ParamID::late;         case 42: return SkyID::vlfLevel;      case 43: return SkyID::vlfTime;

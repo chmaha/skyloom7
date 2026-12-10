@@ -11,6 +11,7 @@
 #include <memory>
 #include "Convolver.h"
 #include "IRDesigner.h"
+#include "skyloom/WeaveConvolver.h"
 
 namespace concert7
 {
@@ -40,6 +41,21 @@ struct TakeClock
     double increment = 0.0;
 };
 
+struct WeaveControl
+{
+    double rate = 1.0;
+};
+
+struct WeaveClock
+{
+    static constexpr int kTails = 8;
+    double phase = 0.0;
+    juce::int64 period = 0;
+    int current = 1, next = 2;
+    void advance (double periods);
+    static int step (juce::int64 period);
+};
+
 /** Four zero latency partitioned convolvers forming a true stereo reverb, per stream of the response. */
 class TrueStereoConvolver
 {
@@ -55,11 +71,12 @@ public:
     /** Real-time safe. scratch must hold kScratchPerSample * numSamples floats. With takes, the early part and the
         late reverb come out as the mix of their takes at clock (take 0 without a clock; all takes are convolved). */
     void process (const float* inL, const float* inR, const WetStreams& out, int numSamples,
-                  bool crossfeed, float* scratch, const TakeClock* clock = nullptr);
+                  bool crossfeed, float* scratch, const TakeClock* clock = nullptr, const float* const* weaveGains = nullptr);
 
     bool isLoaded() const { return loaded; }
     bool isTrueStereo() const { return trueStereo; }
     bool hasTakes() const { return numEarlyTakes > 0 || numLateTakes > 0; }
+    bool hasStrands() const { return woven[0] || woven[1]; }
     std::shared_ptr<const BuiltIR> getIR() const { return ir; }
 
 private:
@@ -79,6 +96,8 @@ private:
     std::vector<Set> earlyTakes, lateTakes;
     int numEarlyTakes = 0, numLateTakes = 0;
     std::vector<float> earlyRho, lateRho;
+    std::array<std::unique_ptr<skyloom::WeaveConvolver>, 2> weaves;   // ch and late with their strands
+    std::array<bool, 2> woven {};
     std::shared_ptr<const BuiltIR> ir;
     bool loaded = false;
     bool trueStereo = false;
@@ -109,12 +128,14 @@ public:
     /** Audio thread. Inputs may alias each other. Outputs are overwritten. takesPerSecond: how fast the convolution
         moves through the takes of a response that has them (0: it stays). */
     void process (const float* inL, const float* inR, const WetStreams& out, int numSamples, bool crossfeed,
-                  double takesPerSecond = 0.0);
+                  double takesPerSecond = 0.0, const WeaveControl& weave = {});
 
     /** Audio thread: n samples of silent input, without convolving. The convolvers hold only silence by
         then (the input was silent for longer than the response), so they simply pause. Returns false while a
         new response is being handed over: then the samples must be processed. */
     bool skipSilence (int n);
+
+    void releaseRetired();
 
     /** Audio thread. The streams summed without modulation: the whole response (variants are left out). */
     void process (const float* inL, const float* inR, float* outL, float* outR, int numSamples, bool crossfeed);
@@ -144,15 +165,27 @@ private:
             out.assign ((size_t) n * 2 * WetStreams::kNumStreams, 0.0f);
             for (size_t i = 0; i < streams.ch.size(); ++i)
                 streams.ch[i] = out.data() + i * (size_t) n;
+            gain.assign ((size_t) n * WeaveClock::kTails, 0.0f);
         }
-        std::vector<float> l, r, sc, out;
+        std::vector<float> l, r, sc, out, gain;
         WetStreams streams;
+        std::array<const float*, WeaveClock::kTails> gains {};
     };
-    void feedHistory (TrueStereoConvolver& c, juce::int64 from, juce::int64 to, bool crossfeed, FeedBuffers& buf);
+    void feedHistory (TrueStereoConvolver& c, juce::int64 from, juce::int64 to, bool crossfeed, FeedBuffers& buf,
+                      WeaveClock& clock);
+    static void fillGains (WeaveClock& clock, double increment, int n, FeedBuffers& buf);
+
+    struct ClockShot
+    {
+        juce::int64 at = 0;
+        WeaveClock clock;
+        double increment = 0.0;
+    };
 
     std::unique_ptr<TrueStereoConvolver> active, pending;
     std::atomic<int> state { Idle };
     std::atomic<bool> lastCrossfeed { true };
+    std::atomic<bool> retired { false };
 
     // input history for warming up the pending convolver
     juce::AudioBuffer<float> history;
@@ -168,6 +201,11 @@ private:
     size_t headBlock = 256, tailBlock = 8192;
     int crossfadeLength = 1, crossfadePos = 0;
     double takePosition = 0.0;  // in the sequence of the takes, shared by both convolvers (audio thread)
+    WeaveClock weaveClock, pendingClock;
+    double weaveIncrement = 0.0;
+    FeedBuffers weaveFeed;
+    mutable juce::SpinLock clockLock;
+    ClockShot clockShot;
 
     mutable juce::SpinLock irLock;
     std::shared_ptr<const BuiltIR> activeIR;

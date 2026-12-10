@@ -200,13 +200,7 @@ AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
                             [] (float v, int) { return formatDb (v, kVlfOffDb + 0.03f); }, offIn (kVlfOffDb)));
     layout.add (floatParam (SkyID::vlfTime, "VLF Time", powRange (0.5f, 40.0f), 3.0f, "s", sec, secIn));
 
-    // ---- modulation, smooth
-    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::modMode, 1 }, "Mod Mode",
-                                                        StringArray { "Vibrato", "Chorus", "Drift (most natural)", "Drift + Chorus" },
-                                                        (int) ModMode::Drift));
-    layout.add (floatParam (ParamID::modDepth, "Mod Depth", NormalisableRange<float> (0.0f, 100.0f), 0.0f, "%", pct, numIn));
-    layout.add (floatParam (ParamID::modRate, "Mod Rate", logRange (0.05f, 4.0f), 0.3f, "Hz",
-                            [] (float v, int) { return String (v, 2) + " Hz"; }, hzIn));
+    // ---- smooth
     layout.add (floatParam (ParamID::smooth, "Smooth", NormalisableRange<float> (0.0f, 100.0f), 0.0f, "%",
                             [] (float v, int) { return v < 0.5f ? String ("Off") : String (roundToInt (v)) + " %"; }, offIn (0.0f)));
 

@@ -28,6 +28,9 @@ public:
                 owner.rebuildRequested = false;
                 owner.buildNow();
             }
+            else if (std::unique_lock<std::mutex> lk (owner.buildMutex, std::try_to_lock); lk.owns_lock())
+                for (auto& pl : owner.planes)
+                    pl->engine.releaseRetired();
         }
     }
 
@@ -107,8 +110,6 @@ void SkyloomProcessor::configurePlanes (int block, int convBlock, bool chunked, 
     {
         auto& pl = *planes[(size_t) p];
         pl.engine.prepare (convolutionRate.load(), convBlock, chunked ? (half ? kLowCpuBlock / 2 : kLowCpuBlock) : 0);
-        pl.modulator.prepare (fs);
-        pl.tailModulator.prepare (fs);
         pl.distanceRenderer.prepare (fs, block);
         pl.post.prepare (fs, p);
         pl.post.reset (settings);
@@ -225,6 +226,13 @@ void SkyloomProcessor::setLowCpu (bool on)
     if (lowCpu.exchange (on) == on) return;
     modesChanged = true;
     triggerAsyncUpdate();
+    requestRebuild();
+}
+
+void SkyloomProcessor::setWeaveForChecks (bool on)
+{
+    if (weaveAllowed.exchange (on) != on)
+        requestRebuild();
 }
 
 void SkyloomProcessor::setUnderSampling (bool on)
@@ -277,7 +285,7 @@ void SkyloomProcessor::convolve (Plane& pl, const float* inL, const float* inR, 
     else
     {
         if (&pl == planes.front().get()) convolutionPaused = false;
-        pl.engine.process (l, r, target, len, crossfeed, 0.0);
+        pl.engine.process (l, r, target, len, crossfeed);
     }
 
     if (underSamplingActive.load())
@@ -509,10 +517,6 @@ void SkyloomProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer&)
     const bool ducking = ducker.gains (keyL, keyR, g, n, param (ParamID::duckAmount), param (ParamID::duckThreshold),
                                        param (ParamID::duckRelease));
 
-    const auto modMode = (ModMode) roundToInt (param (ParamID::modMode));
-    const float modDepth = param (ParamID::modDepth), modRate = param (ParamID::modRate);
-    const bool drift = modMode == ModMode::Drift || modMode == ModMode::DriftChorus;
-    const float chorus = modMode == ModMode::Chorus ? modDepth : (modMode == ModMode::DriftChorus ? 0.5f * modDepth : 0.0f);
     const auto settings = readPostSettings();
     const auto direct = getDistanceState (false).direct;
     float vlfPeak = 0.0f;
@@ -528,9 +532,6 @@ void SkyloomProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer&)
                 FloatVectorOperations::multiply (streams.l (s), g, n);
                 FloatVectorOperations::multiply (streams.r (s), g, n);
             }
-        pl.tailModulator.process (wetL, wetR, streams.l (1), streams.r (1), streams.l (2), streams.r (2), n,
-                                  drift ? modDepth : 0.0f, chorus, modRate);
-        pl.modulator.process (wetL, wetR, n, modMode == ModMode::Vibrato ? modDepth : 0.0f, modRate);
         pl.post.process (wetL, wetR, pl.send.getReadPointer (0), pl.send.getReadPointer (1), keyL, keyR, n, settings,
                          duckLate && ducking ? g : nullptr);
         vlfPeak = std::max (vlfPeak, pl.post.takeVlfPeak());
@@ -814,9 +815,8 @@ DesignParams SkyloomProcessor::readDesignParams() const
     d.highFreq = param (ParamID::highFreq);
     d.highMult = param (ParamID::highMult);
     d.smooth = param (ParamID::smooth) * 0.01f;
-    const int layout = lateLayout();
-    d.splitLate = layout >= 1;
-    d.lateVariant = layout >= 2;
+    d.splitLate = lateLayout() >= 1;
+    d.strandCount = weaveAllowed.load() && ! lowCpu.load() ? WeaveClock::kTails - 1 : 0;
     return d;
 }
 
@@ -827,16 +827,7 @@ bool SkyloomProcessor::lateDuckActive() const
 
 int SkyloomProcessor::lateLayout() const
 {
-    const int minimum = lateDuckActive() ? 1 : 0;
-    if (param (ParamID::modDepth) <= 0.0f) return minimum;
-    switch ((ModMode) roundToInt (param (ParamID::modMode)))
-    {
-        case ModMode::Chorus:      return 1;
-        case ModMode::Drift:
-        case ModMode::DriftChorus: return 2;
-        case ModMode::Vibrato:     break;
-    }
-    return minimum;
+    return lateDuckActive() ? 1 : 0;
 }
 
 void SkyloomProcessor::requestRebuild()
@@ -985,7 +976,10 @@ void SkyloomProcessor::buildNow()
         {
             auto trimmed = std::make_shared<BuiltIR> (*built);
             constexpr int cut = HalfbandFilter::kDelay / 2;
-            for (auto* set : { &trimmed->ch, &trimmed->late, &trimmed->variant })
+            std::vector<std::array<std::vector<float>, 4>*> sets { &trimmed->ch, &trimmed->late, &trimmed->variant };
+            for (auto* group : { &trimmed->chStrands, &trimmed->lateStrands })
+                for (auto& w : *group) sets.push_back (&w);
+            for (auto* set : sets)
                 for (auto& c : *set)
                     if (! c.empty())
                         c.erase (c.begin(), c.begin() + std::min ((int) c.size() - 1, cut));
@@ -1004,6 +998,7 @@ void SkyloomProcessor::buildNow()
                             * currentSampleRate.load());
     irMidEnergy = built->midEnergy;
     irMidEnergyDiagonal = built->midEnergyDiagonal;
+
     irOnsetMs = built->onsetMs;
     lastBuiltParams = dp;
     lastBuiltSource = sourceId;
@@ -1123,7 +1118,7 @@ void SkyloomProcessor::parameterChanged (const String& id, float value)
     }
     if (isIRParameter (id))
         requestRebuild();
-    if (id == ParamID::modDepth || id == ParamID::modMode || id == ParamID::duckAmount || id == SkyID::duckMode)
+    if (id == ParamID::duckAmount || id == SkyID::duckMode)
     {
         const int layout = lateLayout();
         if (requestedLateLayout.exchange (layout) != layout)

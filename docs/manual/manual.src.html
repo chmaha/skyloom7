@@ -46,10 +46,9 @@
     <li class="sub"><a href="#t-early">6.2 Early</a></li>
     <li class="sub"><a href="#t-echoes">6.3 Echoes</a></li>
     <li class="sub"><a href="#t-tone">6.4 Tone</a></li>
-    <li class="sub"><a href="#t-motion">6.5 Motion</a></li>
-    <li class="sub"><a href="#t-dynamics">6.6 Dynamics</a></li>
-    <li class="sub"><a href="#t-space">6.7 Space</a></li>
-    <li class="sub"><a href="#t-options">6.8 Options</a></li>
+    <li class="sub"><a href="#t-dynamics">6.5 Dynamics</a></li>
+    <li class="sub"><a href="#t-space">6.6 Space</a></li>
+    <li class="sub"><a href="#t-options">6.7 Options</a></li>
     <li><a href="#eq">7 Master Equaliser</a></li>
     <li><a href="#surround">8 Surround</a></li>
     <li class="sub"><a href="#layouts">8.1 Layouts and speaker rows</a></li>
@@ -63,11 +62,11 @@
 
 <h1 id="intro"><span class="num">1</span> Introduction</h1>
 <p class="lede">Skyloom 7 is a free, open source true stereo and surround convolution reverb. It plays real captures of a classic hardware reverb and lets you reshape them instead of only playing them back.</p>
-<p>The impulse responses are Samplicity's M7 library: 134 programs in six categories, each recorded as a true stereo response (left into left and right, right into left and right) and as a separate mono-to-stereo response. A program you have just loaded plays the capture exactly as it was recorded. From there you can:</p>
+<p>The impulse responses are Samplicity's M7 library: 134 programs in six categories, each recorded as a true stereo response (left into left and right, right into left and right) and as a separate mono-to-stereo response. A program you have just loaded plays the capture as it was recorded, with Weave giving it the slight movement of the hardware itself (see Tips). From there you can:</p>
 <ul>
   <li>rebuild the response to any decay time from 0.2 to 30 seconds, with separate low and high multipliers and five rebuild modes;</li>
   <li>balance the early reflections against the tail, borrow early reflections from another program, and filter each part;</li>
-  <li>add a very-low-frequency reverb layer with its own decay time, echo voices, tone shelves, modulation and Smooth;</li>
+  <li>add a very-low-frequency reverb layer with its own decay time, echo voices, tone shelves and Smooth;</li>
   <li>gate the reverb, duck it from the input or a sidechain, model a hall and place the source at a distance;</li>
   <li>finish with a five-band Master Equaliser on the reverb;</li>
   <li>run it on a surround bus up to 9.1.6, where every speaker pair gets its own decorrelated reverb.</li>
@@ -234,16 +233,7 @@
   <tr><td>High Shelf, High Gain</td><td>1 to 20 kHz, &plusmn;18 dB</td><td>High shelf on the reverb.</td></tr>
 </table>
 
-<h2 id="t-motion">6.5 Motion</h2>
-<figure class="panel"><img src="../img/ember/panel-motion.webp" alt="Motion page"></figure>
-<table class="r">
-  <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
-  <tr><td>Motion</td><td>Drift, Chorus, Drift + Chorus, Vibrato</td><td>Modulation type. Drift slowly moves the tail like air in a real room and is the most natural.</td></tr>
-  <tr><td>Depth</td><td>0 to 100&nbsp;%</td><td>Amount of modulation; 0 is static.</td></tr>
-  <tr><td>Rate</td><td>0.05 to 4 Hz</td><td>Speed of the modulation.</td></tr>
-</table>
-
-<h2 id="t-dynamics">6.6 Dynamics</h2>
+<h2 id="t-dynamics">6.5 Dynamics</h2>
 <figure class="panel"><img src="../img/ember/panel-dynamics.webp" alt="Dynamics page"></figure>
 <table class="r">
   <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
@@ -257,7 +247,7 @@
   <tr><td>Sidechain</td><td>on / off</td><td>Ducks from the sidechain input instead of the main input.</td></tr>
 </table>
 
-<h2 id="t-space">6.7 Space</h2>
+<h2 id="t-space">6.6 Space</h2>
 <figure class="panel"><img src="../img/ember/panel-space.webp" alt="Space page"></figure>
 <table class="r">
   <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
@@ -274,14 +264,14 @@
   <tr><td>Reverb Gap</td><td>0 to 100 ms</td><td>Extra delay of the reverb after the direct sound.</td></tr>
 </table>
 
-<h2 id="t-options">6.8 Options</h2>
+<h2 id="t-options">6.7 Options</h2>
 <figure class="panel"><img src="../img/ember/panel-options.webp" alt="Options page"></figure>
 <table class="r">
   <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
   <tr><td>Input</td><td>True Stereo, Mono to Stereo, No Crossfeed</td><td>Which capture plays and how the inputs feed it (chapter 4).</td></tr>
   <tr><td>Smooth</td><td>Off to 100&nbsp;%</td><td>Evens out the grain of the tail.</td></tr>
   <tr><td>IR Offset</td><td>&plusmn;5 s</td><td>Positive values start the response later (skipping its start), negative values add a gap before it.</td></tr>
-  <tr><td>Low CPU</td><td>on / off</td><td>Convolves in large blocks: less CPU, about 85 ms of latency (reported to the host).</td></tr>
+  <tr><td>Low CPU</td><td>on / off</td><td>Convolves in large blocks without Weave: less CPU, about 85 ms of latency (reported to the host).</td></tr>
   <tr><td>Half Rate</td><td>on / off</td><td>Convolves at half the sample rate: less CPU, less top end. Useful at 88.2 kHz and above.</td></tr>
   <tr><td>Keep On Preset</td><td>groups</td><td>Control groups that keep their settings when you change program, for every instance.</td></tr>
 </table>
@@ -364,14 +354,14 @@
   <li>Use Pre-delay of 10 to 30 ms to keep a voice or instrument clear of its reverb, or sync it to the tempo.</li>
   <li>Cut lows with the Master Equaliser's Lo Cut (100 to 200 Hz) to keep a mix clean, and add the Very Low Freq layer only where you want bloom.</li>
   <li>Duck Mode Late with a few dB of Duck keeps the early reflections around a vocal while the tail stays out of the way.</li>
-  <li>A touch of Drift in Motion brings a long, static tail to life.</li>
+  <li>Weave is always on. A hardware reverb never plays a program exactly the same way twice: captured several times, the same program differs mostly in its early reflections, by about 4 to 5&nbsp;% of their power, while the tail stays nearly identical. Skyloom makes seven more versions of each response that differ in just that way, and once a second crossfades to one of them, picked at random. Held notes shimmer very slightly; level and tone stay the same. Low CPU turns Weave off and plays the capture exactly as recorded.</li>
   <li>Low CPU or Half Rate help when many instances run at high sample rates.</li>
 </ul>
 
 <h1 id="credits"><span class="num">11</span> Credits and licences</h1>
 <p>Skyloom 7 is free software: you can redistribute it and modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It is distributed in the hope that it will be useful, but without any warranty; without even the implied warranty of merchantability or fitness for a particular purpose. The source code is at <a href="https://github.com/chmaha/skyloom7">github.com/chmaha/skyloom7</a>.</p>
 <ul>
-  <li><b>Concert7</b> by Philip Schopen, GPL-3.0-or-later: convolution engine, decay rebuilding, early patterns, echoes, modulation, Smooth, ducker, Space page. <a href="https://github.com/pschopen/concert7">github.com/pschopen/concert7</a></li>
+  <li><b>Concert7</b> by Philip Schopen, GPL-3.0-or-later: convolution engine, decay rebuilding, early patterns, echoes, Smooth, ducker, Space page. <a href="https://github.com/pschopen/concert7">github.com/pschopen/concert7</a></li>
   <li><b>Samplicity M7 impulse responses</b>, in the FLAC edition by x42. Samplicity's terms: the library is free, and the impulse responses may not be included in any commercial product. Skyloom 7 is free.</li>
   <li><b>FFTConvolver</b> and <b>AudioFFT</b> by HiFi-LoFi, MIT licence; AudioFFT's fallback FFT is based on Takuya Ooura's routines.</li>
   <li><b>JUCE</b> 8, used under the AGPL-3.0; <b>clap-juce-extensions</b> and the <b>CLAP</b> SDK, MIT licence.</li>
