@@ -97,5 +97,26 @@
     buildTabs();
     buildCallouts();
     apply(load());
+    latestRelease();
   });
+
+  function latestRelease() {
+    if (!window.fetch) return;
+    fetch("https://api.github.com/repos/chmaha/skyloom7/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (rel) {
+        if (!rel || !rel.tag_name || !rel.assets) return;
+        var version = rel.tag_name.replace(/^v/, "");
+        document.querySelectorAll("[data-release=version]").forEach(function (el) { el.textContent = version; });
+        rel.assets.forEach(function (a) {
+          document.querySelectorAll("[data-asset]").forEach(function (el) {
+            if (a.name.slice(-el.dataset.asset.length) === el.dataset.asset) el.href = a.browser_download_url;
+          });
+          document.querySelectorAll("[data-size]").forEach(function (el) {
+            if (a.name.slice(-el.dataset.size.length) === el.dataset.size) el.textContent = Math.round(a.size / 1e6) + " MB";
+          });
+        });
+      })
+      .catch(function () {});
+  }
 })();
