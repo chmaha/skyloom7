@@ -22,7 +22,7 @@ jobs:
           - os: windows
             runner: windows-2022
           - os: macos
-            runner: macos-14
+            runner: macos-15
     runs-on: ${{ matrix.runner }}
     defaults:
       run:
@@ -30,7 +30,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           submodules: recursive
 
@@ -77,7 +77,7 @@ jobs:
       - name: Package
         run: sh installer/package.sh ${{ matrix.os }} build/Skyloom7_artefacts/Release ir/Skyloom7.irpack ir/Samplicity-README.txt dist
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: skyloom7-${{ matrix.os }}
           path: dist/*
@@ -91,7 +91,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v5
         with:
           path: dist
           merge-multiple: true

@@ -25,7 +25,7 @@ Lookup, first hit wins (Shared::irLocations): SKYLOOM7_IR (a pack file or a fold
 
 ## Installers
 
-Releases are built by GitHub Actions (.github/workflows/release.yml) on native runners: ubuntu-22.04 (older glibc than local Debian), windows-2022 (MSVC + NSIS), macos-14 (Xcode, universal arm64 + x86_64, deployment 10.15). A pushed tag `v*` builds all three and uploads them to that release (`--clobber` if it exists, else a draft); a manual run (workflow_dispatch) only keeps them as workflow artifacts. The Linux job also runs `Skyloom7Dev plugin` against the pack.
+Releases are built by GitHub Actions (.github/workflows/release.yml) on native runners: ubuntu-22.04 (older glibc than local Debian), windows-2022 (MSVC + NSIS), macos-15 (Xcode, universal arm64 + x86_64, deployment 10.15). A pushed tag `v*` builds all three and uploads them to that release (`--clobber` if it exists, else a draft); a manual run (workflow_dispatch) only keeps them as workflow artifacts. The Linux job also runs `Skyloom7Dev plugin` against the pack.
 
 - The impulse responses are not in the repository: the workflow downloads `Skyloom7.irpack` and `Samplicity-README.txt` from the `irpack` pre-release. Rebuild it locally (`cmake --build build --target Skyloom7_IRPack`) and replace those assets if the pack ever changes.
 - `installer/package.sh linux|windows|macos <Release artefacts> <irpack> <Samplicity README> <out>` makes one installer; CI and release.sh both use it.
