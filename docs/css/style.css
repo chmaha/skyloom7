@@ -41,7 +41,7 @@ a:hover { color: var(--a2); }
   border-bottom: 1px solid var(--line);
 }
 .top .wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
-.brand { display: flex; align-items: center; gap: 12px; color: var(--t1); }
+.brand { display: flex; align-items: center; gap: 12px; color: var(--t1); flex: none; white-space: nowrap; }
 .brand:hover { color: var(--t1); }
 .brand .mark7 { width: 30px; height: 30px; color: var(--ac); flex: none; }
 .brand b { font: 600 25px/1 var(--display); letter-spacing: -.01em; padding-top: 4px; }
@@ -57,7 +57,7 @@ a:hover { color: var(--a2); }
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--t3) 40%, transparent);
 }
 .theme-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--t1); }
-@media (max-width: 920px) { .nav { display: none; } .top .theme-switch { margin-left: auto; } }
+@media (max-width: 1000px) { .nav { display: none; } .top .theme-switch { margin-left: auto; } }
 @media (max-width: 560px) {
   .brand span { display: none; }
   .theme-switch { gap: 4px; }
