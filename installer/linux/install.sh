@@ -13,6 +13,8 @@ usage()
     cat <<EOF
 Skyloom 7 $version installer
 
+Run it from the unpacked folder.
+
   sh $0              install for this user (~/.vst3, ~/.clap, ~/.local/share/Skyloom 7)
   sh $0 --system     install for all users (/usr/lib/vst3, /usr/lib/clap, /usr/share/Skyloom 7), run with sudo
   sh $0 --uninstall  remove a user install (add --system to remove a system install)
@@ -53,24 +55,23 @@ if [ "$action" = uninstall ]; then
     exit 0
 fi
 
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
-line=$(awk '/^__PAYLOAD_BELOW__$/ { print NR + 1; exit }' "$0")
-tail -n +"$line" "$0" | tar -x -C "$tmp"
+here=$(cd "$(dirname "$0")" && pwd)
+if [ ! -f "$here/Skyloom7.irpack" ]; then
+    echo "Run install.sh from the unpacked Skyloom 7 folder"
+    exit 1
+fi
 
 mkdir -p "$vst3_dir" "$clap_dir" "$data_dir"
 rm -rf "$vst3_dir/Skyloom 7.vst3"
-cp -R "$tmp/Skyloom 7.vst3" "$vst3_dir/"
-cp "$tmp/Skyloom 7.clap" "$clap_dir/"
-cp "$tmp/Skyloom7.irpack" "$data_dir/Skyloom7.irpack.new"
+cp -R "$here/Skyloom 7.vst3" "$vst3_dir/"
+cp "$here/Skyloom 7.clap" "$clap_dir/"
+cp "$here/Skyloom7.irpack" "$data_dir/Skyloom7.irpack.new"
 mv -f "$data_dir/Skyloom7.irpack.new" "$data_dir/Skyloom7.irpack"
 for f in LICENSE.txt THIRD_PARTY_NOTICES.md "Samplicity README.txt" "Skyloom 7 Manual.pdf"; do
-    [ -f "$tmp/$f" ] && cp "$tmp/$f" "$data_dir/"
+    if [ -f "$here/$f" ]; then cp "$here/$f" "$data_dir/"; fi
 done
 
 echo "Skyloom 7 $version installed:"
 echo "  VST3       $vst3_dir/Skyloom 7.vst3"
 echo "  CLAP       $clap_dir/Skyloom 7.clap"
 echo "  responses  $data_dir/Skyloom7.irpack"
-exit 0
-__PAYLOAD_BELOW__

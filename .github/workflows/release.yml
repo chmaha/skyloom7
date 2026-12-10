@@ -1,0 +1,106 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  IRPACK_TAG: irpack
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: linux
+            runner: ubuntu-22.04
+          - os: windows
+            runner: windows-2022
+          - os: macos
+            runner: macos-14
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Impulse-response pack
+        run: |
+          mkdir -p ir
+          gh release download "$IRPACK_TAG" --repo "$GITHUB_REPOSITORY" --dir ir
+          ls -l ir
+
+      - name: Linux packages
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libasound2-dev libjack-jackd2-dev libfreetype-dev libfontconfig1-dev \
+            libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev libxrender-dev \
+            libgl1-mesa-dev xvfb
+
+      - name: Configure
+        run: |
+          case "${{ matrix.os }}" in
+            linux)   cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSKYLOOM7_DEV_IR=OFF ;;
+            windows) cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DSKYLOOM7_DEV_IR=OFF ;;
+            macos)   cmake -S . -B build -G Xcode -DSKYLOOM7_DEV_IR=OFF \
+                       -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=10.15 ;;
+          esac
+
+      - name: Build
+        run: |
+          targets="Skyloom7_VST3 Skyloom7_CLAP"
+          [ "${{ matrix.os }}" = macos ] && targets="$targets Skyloom7_AU"
+          [ "${{ matrix.os }}" = linux ] && targets="$targets Skyloom7Dev"
+          cmake --build build --config Release --parallel 4 --target $targets
+
+      - name: Plugin checks
+        if: matrix.os == 'linux'
+        run: SKYLOOM7_IR="$PWD/ir/Skyloom7.irpack" xvfb-run -a build/Skyloom7Dev_artefacts/Release/Skyloom7Dev plugin
+
+      - name: NSIS
+        if: matrix.os == 'windows'
+        run: |
+          command -v makensis || choco install nsis -y --no-progress
+          echo "C:\\Program Files (x86)\\NSIS" >> "$GITHUB_PATH"
+
+      - name: Package
+        run: sh installer/package.sh ${{ matrix.os }} build/Skyloom7_artefacts/Release ir/Skyloom7.irpack ir/Samplicity-README.txt dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skyloom7-${{ matrix.os }}
+          path: dist/*
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Draft release, or new files on an existing one
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          ls -l dist
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$tag" dist/* --draft --title "Skyloom 7 ${tag#v}" --notes "Draft: write the notes, then publish." --repo "$GITHUB_REPOSITORY"
+          fi

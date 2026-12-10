@@ -25,7 +25,16 @@ Lookup, first hit wins (Shared::irLocations): SKYLOOM7_IR (a pack file or a fold
 
 ## Installers
 
-All three are built on Linux by `installer/release.sh` into build/installer, from these build folders:
+Releases are built by GitHub Actions (.github/workflows/release.yml) on native runners: ubuntu-22.04 (older glibc than local Debian), windows-2022 (MSVC + NSIS), macos-14 (Xcode, universal arm64 + x86_64, deployment 10.15). A pushed tag `v*` builds all three and uploads them to that release (`--clobber` if it exists, else a draft); a manual run (workflow_dispatch) only keeps them as workflow artifacts. The Linux job also runs `Skyloom7Dev plugin` against the pack.
+
+- The impulse responses are not in the repository: the workflow downloads `Skyloom7.irpack` and `Samplicity-README.txt` from the `irpack` pre-release. Rebuild it locally (`cmake --build build --target Skyloom7_IRPack`) and replace those assets if the pack ever changes.
+- `installer/package.sh linux|windows|macos <Release artefacts> <irpack> <Samplicity README> <out>` makes one installer; CI and release.sh both use it.
+- Linux: `Skyloom7-<v>-linux-x86_64.tar.gz`, a folder with `install.sh` (installer/linux/install.sh). Per user ~/.vst3, ~/.clap, ~/.local/share/Skyloom 7; `--system` /usr/lib/vst3, /usr/lib/clap, /usr/share/Skyloom 7; `--uninstall`. Tested.
+- Windows: NSIS (installer/windows/Skyloom7.nsi). Common Files VST3 / CLAP, %PROGRAMDATA%\Skyloom 7, uninstaller registered. Tested under Wine.
+- macOS: `.pkg` from pkgbuild/productbuild with a choice per format; bundles not relocatable, ad-hoc codesign. Installs to /Library/Audio/Plug-Ins and /Library/Application Support/Skyloom 7. Not signed or notarised: since macOS 15 users need System Settings → Privacy & Security → Open Anyway (right-click Open no longer works).
+- All carry LICENSE.txt, THIRD_PARTY_NOTICES.md, the Samplicity README, licences/ and the manual. Changes go in CHANGELOG.md.
+
+Local fallback, `installer/release.sh`: Linux and Windows through package.sh, macOS as a zip with `Install Skyloom 7.command` (no pkgbuild on Linux; mkbom not installed). Build folders:
 
     cmake --build build --target Skyloom7_IRPack                                  # the pack, from resources/ir
     cmake -S . -B build/linux -G Ninja -DCMAKE_BUILD_TYPE=Release -DSKYLOOM7_DEV_IR=OFF
@@ -35,11 +44,7 @@ All three are built on Linux by `installer/release.sh` into build/installer, fro
     (build Skyloom7_VST3 Skyloom7_CLAP, plus Skyloom7_AU on macOS; build the osxcross folders with the same <triple>-cmake --build, or a CMake re-run loses the toolchain)
     sh installer/release.sh
 
-- Cross builds need juceaide built natively first in <build>/libs/JUCE/tools (env -i PATH=/usr/bin:/bin cmake -S libs/JUCE -B <build>/libs/JUCE/tools -DJUCE_BUILD_HELPER_TOOLS=ON -DCMAKE_BUILD_TYPE=Custom, then build juceaide). Cross builds skip LTO and the VST3 manifest; macOS links src/plugin/MacAvailability.c. Recipe from ../hexaverb.
-- Linux: self-extracting .sh (installer/linux/install.sh + tar payload). Per user ~/.vst3, ~/.clap, ~/.local/share/Skyloom 7; `--system` /usr/lib/vst3, /usr/lib/clap, /usr/share/Skyloom 7; `--uninstall`. Tested.
-- Windows: NSIS (installer/windows/Skyloom7.nsi, makensis runs natively). Common Files VST3 / CLAP, %PROGRAMDATA%\Skyloom 7, uninstaller registered. Tested under Wine: files land, the VST3 finds the pack and lists all programs, renders (old hexaverb tools/vst3capture.cpp built with mingw against sfizz's full VST3 SDK headers).
-- macOS: universal (lipo), ad-hoc signed with rcodesign, shipped as a zip with `Install Skyloom 7.command` (to ~/Library/Audio/Plug-Ins and ~/Library/Application Support/Skyloom 7, clears quarantine). No .pkg: needs mkbom (bomutils), not installed. Not tested on a Mac. No notarisation, no Authenticode.
-- All carry LICENSE.txt, THIRD_PARTY_NOTICES.md, the Samplicity README, licences/ and the manual. release.sh refuses private builds.
+- Cross builds need juceaide built natively first in <build>/libs/JUCE/tools (env -i PATH=/usr/bin:/bin cmake -S libs/JUCE -B <build>/libs/JUCE/tools -DJUCE_BUILD_HELPER_TOOLS=ON -DCMAKE_BUILD_TYPE=Custom, then build juceaide). Cross builds skip LTO and the VST3 manifest; macOS links src/plugin/MacAvailability.c. Recipe from ../hexaverb. release.sh refuses private builds.
 
 ## Website and manual
 

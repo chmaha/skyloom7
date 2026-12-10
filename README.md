@@ -24,11 +24,16 @@ Get the installer for your system from the [Releases](https://github.com/chmaha/
 
 | System | Installer | Plugins go to | Impulse responses go to |
 |---|---|---|---|
-| Linux | `Skyloom7-<version>-linux-x86_64.sh`: run `sh Skyloom7-...sh` (add `--system` with sudo for all users, `--uninstall` to remove) | `~/.vst3`, `~/.clap` | `~/.local/share/Skyloom 7` |
+| Linux | `Skyloom7-<version>-linux-x86_64.tar.gz`: unpack it and run `./install.sh` in the folder (add `--system` with sudo for all users, `--uninstall` to remove) | `~/.vst3`, `~/.clap` | `~/.local/share/Skyloom 7` |
 | macOS | `Skyloom7-<version>-macos.pkg` (universal, Apple silicon and Intel) | `/Library/Audio/Plug-Ins/VST3`, `CLAP`, `Components` | `/Library/Application Support/Skyloom 7` |
 | Windows | `Skyloom7-<version>-windows-x64.exe` | `C:\Program Files\Common Files\VST3`, `CLAP` | `C:\ProgramData\Skyloom 7` |
 
-The macOS and Windows builds are not signed by Apple or Microsoft, so the first launch of the installer may need a right-click and Open (macOS) or "More info, Run anyway" (Windows).
+The macOS and Windows installers are not signed by Apple or Microsoft, so the system warns the first time:
+
+- **macOS:** if the installer is blocked, open *System Settings → Privacy & Security* and click **Open Anyway** next to the message about Skyloom 7.
+- **Windows:** "Windows protected your PC" → **More info** → **Run anyway**.
+
+Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Building from source
 

@@ -89,16 +89,16 @@
   <tr><td>Linux, per user</td><td><code>~/.vst3</code>, <code>~/.clap</code></td><td><code>~/.local/share/Skyloom 7</code></td></tr>
   <tr><td>Linux, all users</td><td><code>/usr/lib/vst3</code>, <code>/usr/lib/clap</code></td><td><code>/usr/share/Skyloom 7</code></td></tr>
   <tr><td>Windows</td><td><code>C:\Program Files\Common Files\VST3</code>, <code>...\CLAP</code></td><td><code>C:\ProgramData\Skyloom 7</code></td></tr>
-  <tr><td>macOS</td><td><code>~/Library/Audio/Plug-Ins/VST3</code>, <code>CLAP</code>, <code>Components</code></td><td><code>~/Library/Application Support/Skyloom 7</code></td></tr>
+  <tr><td>macOS</td><td><code>/Library/Audio/Plug-Ins/VST3</code>, <code>CLAP</code>, <code>Components</code></td><td><code>/Library/Application Support/Skyloom 7</code></td></tr>
 </table>
 <h2>Linux</h2>
-<p>Open a terminal in the download folder and run <code>sh Skyloom7-@VERSION@-linux-x86_64.sh</code>. Add <code>--system</code> (with <code>sudo</code>) to install for every user, and <code>--uninstall</code> (with or without <code>--system</code>) to remove Skyloom 7 again.</p>
+<p>Unpack <code>Skyloom7-@VERSION@-linux-x86_64.tar.gz</code>, open a terminal in the new folder and run <code>./install.sh</code>. Add <code>--system</code> (with <code>sudo</code>) to install for every user, and <code>--uninstall</code> (with or without <code>--system</code>) to remove Skyloom 7 again.</p>
 <h2>Windows</h2>
 <p>Run <code>Skyloom7-@VERSION@-windows-x64.exe</code> and choose the formats you want. The installer is not signed, so Windows may show "Windows protected your PC": choose <b>More info</b>, then <b>Run anyway</b>. Remove Skyloom 7 from <b>Settings &rarr; Apps</b>.</p>
 <h2>macOS</h2>
-<p>Unzip <code>Skyloom7-@VERSION@-macos.zip</code> and open <b>Install Skyloom 7.command</b> in the folder. The first time, macOS may refuse to open a downloaded script: right-click it, choose <b>Open</b>, then <b>Open</b> again. It installs the VST3, CLAP and Audio Unit into your user Library and the impulse responses into Application Support. To remove Skyloom 7, delete the three Skyloom 7 plugins and the <code>Skyloom 7</code> folder in <code>~/Library/Application Support</code>.</p>
+<p>Open <code>Skyloom7-@VERSION@-macos.pkg</code> and choose the formats you want; the impulse responses are always installed. The installer is not signed by Apple, so macOS may block it the first time: open <b>System Settings &rarr; Privacy &amp; Security</b>, scroll to the message about the installer and click <b>Open Anyway</b>. To remove Skyloom 7, delete the three Skyloom 7 plugins from <code>/Library/Audio/Plug-Ins</code> (in <code>VST3</code>, <code>CLAP</code> and <code>Components</code>) and the <code>Skyloom 7</code> folder in <code>/Library/Application Support</code>.</p>
 <h2>Where Skyloom 7 looks for the impulse responses</h2>
-<p>The first match wins: the <code>SKYLOOM7_IR</code> environment variable (a <code>Skyloom7.irpack</code> or a folder of the original FLAC files), next to the plugin, then the folders in the table above and their system-wide equivalents (<code>/usr/local/share</code> and <code>/usr/share</code> on Linux, <code>/Library/Application Support</code> on macOS, <code>%PROGRAMDATA%</code> and <code>%APPDATA%</code> on Windows). If none of these holds the impulse responses, Skyloom 7 has no programs to play.</p>
+<p>The first match wins: the <code>SKYLOOM7_IR</code> environment variable (a <code>Skyloom7.irpack</code> or a folder of the original FLAC files), next to the plugin, then the folders in the table above, and also <code>/usr/local/share</code> on Linux, <code>~/Library/Application Support</code> on macOS and <code>%APPDATA%</code> on Windows (each with a <code>Skyloom 7</code> folder). If none of these holds the impulse responses, Skyloom 7 has no programs to play.</p>
 
 <h1 id="window"><span class="num">3</span> The main window</h1>
 <p>The window reads from left to right like the signal: early reflections, the late tail, the output stage and the meters. The bar along the bottom opens the Advanced Controls and the Master Equaliser. Drag the corner of the window to resize it.</p>

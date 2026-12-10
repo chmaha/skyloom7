@@ -1,5 +1,6 @@
 #!/bin/sh
-# Skyloom 7 release installers, built on Linux
+# Skyloom 7 installers built locally on Linux. Releases come from .github/workflows/release.yml;
+# this is the offline fallback (macOS as a zip with an install script, since pkgbuild needs a Mac)
 # Copyright (C) 2026 chmaha, GPL-3.0-or-later
 #
 # Expects these build folders (see NOTES.md, Installers):
@@ -8,7 +9,7 @@
 #   build/win64       clang-cl + xwin cross build
 #   build/mac-arm64   osxcross arm64 build
 #   build/mac-x86_64  osxcross x86_64 build
-# Writes build/installer/Skyloom7-<version>-{linux-x86_64.sh,windows-x64.exe,macos.zip}
+# Writes build/installer/Skyloom7-<version>-{linux-x86_64.tar.gz,windows-x64.exe,macos.zip}
 
 set -eu
 
@@ -49,29 +50,13 @@ common()
 
 # Linux
 if [ -d "$root/build/linux/$rel" ]; then
-    s="$work/linux"
-    mkdir -p "$s"
-    cp -R "$root/build/linux/$rel/VST3/Skyloom 7.vst3" "$s/"
-    cp "$root/build/linux/$rel/CLAP/Skyloom 7.clap" "$s/"
-    strip --strip-unneeded "$s/Skyloom 7.clap" "$s/Skyloom 7.vst3/Contents/x86_64-linux/Skyloom 7.so"
-    common "$s"
-    t="$out/Skyloom7-$version-linux-x86_64.sh"
-    sed "s/@VERSION@/$version/" "$root/installer/linux/install.sh" > "$t"
-    (cd "$s" && tar -c -f - .) >> "$t"
-    chmod +x "$t"
-    echo "$t"
+    rm -f "$out/Skyloom7-$version-linux-x86_64.sh"
+    sh "$root/installer/package.sh" linux "$root/build/linux/$rel" "$pack" "$root/resources/ir/README" "$out"
 fi
 
 # Windows
 if [ -d "$root/build/win64/$rel" ]; then
-    s="$work/windows"
-    mkdir -p "$s"
-    cp -R "$root/build/win64/$rel/VST3/Skyloom 7.vst3" "$s/"
-    cp "$root/build/win64/$rel/CLAP/Skyloom 7.clap" "$s/"
-    common "$s"
-    t="$out/Skyloom7-$version-windows-x64.exe"
-    makensis -V2 -DVERSION="$version" -DSTAGE="$s" -DOUTFILE="$t" "$root/installer/windows/Skyloom7.nsi"
-    echo "$t"
+    sh "$root/installer/package.sh" windows "$root/build/win64/$rel" "$pack" "$root/resources/ir/README" "$out"
 fi
 
 # macOS
