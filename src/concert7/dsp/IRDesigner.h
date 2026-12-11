@@ -168,7 +168,8 @@ struct BuiltIR
     bool hasVariant() const { return ! variant[0].empty(); }
     // DesignParams::strandCount: ch and late keep the part of the response that stays (weaveShare), every strand
     // is the moving part with its own fine structure: ch + one strand (late + one strand) has the energy of the
-    // response at every moment. The strands end at kWeaveEndSeconds after the onset.
+    // response at every moment. The strands end at kWeaveEndSeconds after the onset. Split captures with takes: ch and
+    // late are the mean of the designed takes, every strand one take's difference from it, so ch + strand k is take k.
     std::vector<std::array<std::vector<float>, 4>> chStrands, lateStrands;
 
     // DesignParams::takes: the other takes of the early part (like ch) and of the late reverb (like late), and the
@@ -212,6 +213,9 @@ std::shared_ptr<SourceIR> loadSourceIR (const IRPreset& preset, double hostRate,
 /** Split captures: loads the other takes of a preset whose blocks src holds (once; true when there is nothing to
     load). The takes are made like the blocks; a take that equals the first is left out. */
 bool loadSourceTakes (const IRPreset& preset, SourceIR& src, juce::String& error);
+
+/** Split captures: a take read from its file made like src's blocks (trimmed, resampled, scaled, their length). */
+void prepareSourceTake (std::array<std::vector<float>, 4>& take, const SourceIR& src);
 
 /** Builds a SourceIR from raw channels (used for user files and tests). Normalised to the same loudness of the
     reverb for every response (without the direct sound, the first kDirectSeconds x directScale from the onset; a

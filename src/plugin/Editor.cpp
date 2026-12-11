@@ -128,7 +128,8 @@ void SkyloomEditor::buildBank()
     bank.cats = catPtrs.data();
     bank.numCats = (int) catPtrs.size();
     bank.title = &ambience::skyloomTitle();
-    bank.credit = "Samplicity M7 impulse responses";
+    bank.captures = lib.usesCaptures();
+    bank.credit = bank.captures ? "LiquidSonics Fusion-IR sources for the Bricasti M7" : "Samplicity M7 impulse responses";
     bank.variant = 2;
     bank.numParams = 0;
     bank.numSets = 1;

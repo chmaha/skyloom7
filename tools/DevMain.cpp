@@ -118,6 +118,12 @@ Result checkOne (const Program& p, Routing routing, double hostRate, bool timing
     return r;
 }
 
+String largeHallId (skyloom::SkyloomProcessor& proc)
+{
+    const auto& lib = proc.getShared().getLibrary();
+    return lib.find ("Halls/Large Hall") != nullptr ? String ("Halls/Large Hall") : String ("LS/Halls1/01 Large Hall");
+}
+
 int cmdScan (const File& dir)
 {
     Library lib;
@@ -410,7 +416,7 @@ int cmdPlugin (double rate, int block)
                 const String name = s.category + "/" + s.presetName + (routing ? " ms" : "");
                 if (! finite) { ++nonFinite; fail (name + " not finite"); }
                 if (db < -60.0) { ++silent; fail (name + " silent"); }
-                if (s.category + "/" + s.presetName != programs[(size_t) i].id) fail (name + " wrong program loaded");
+                if (s.category != programs[(size_t) i].category || s.presetName != programs[(size_t) i].name) fail (name + " wrong program loaded");
                 if (db < minDb) { minDb = db; minName = name; }
                 if (db > maxDb) { maxDb = db; maxName = name; }
             }
@@ -422,7 +428,7 @@ int cmdPlugin (double rate, int block)
     }
 
     {
-        proc.selectPreset ("Halls/Large Hall", true);
+        proc.selectPreset (largeHallId (proc), true);
         settle (proc, block, rate);
         setParam (proc, ParamID::mix, 100.0f);
         const float native = proc.getStatus().nativeRT;
@@ -535,7 +541,7 @@ int cmdPlugin (double rate, int block)
 
     {
         for (auto* prm : proc.getParameters()) prm->setValueNotifyingHost (prm->getDefaultValue());
-        proc.selectPreset ("Halls/Large Hall", true);
+        proc.selectPreset (largeHallId (proc), true);
         settle (proc, block, rate);
         MemoryBlock state;
         proc.getStateInformation (state);
@@ -559,7 +565,7 @@ int cmdPlugin (double rate, int block)
 
     {
         for (auto* prm : proc.getParameters()) prm->setValueNotifyingHost (prm->getDefaultValue());
-        proc.selectPreset ("Halls/Large Hall", true);
+        proc.selectPreset (largeHallId (proc), true);
         settle (proc, block, rate);
         AudioBuffer<float> buf (2, block);
         MidiBuffer midi;
@@ -1124,7 +1130,7 @@ int cmdSurAll (double rate, int block, bool quick)
         setParam (*proc, skyloom::SkyID::input, 0.0f);
         std::cout << "  Mono to Stereo capture, every 9th program: quietest speaker " << String (ms.minDb, 1) << " dB, " << ms.bad << " bad" << std::endl;
 
-        proc->selectPreset ("Halls/Large Hall", true);
+        proc->selectPreset (largeHallId (*proc), true);
         settle (*proc, block, rate);
         setParam (*proc, ParamID::mix, 100.0f);
         const auto names = skyloom::surroundModeNames();
@@ -1823,6 +1829,159 @@ int cmdWeave (const File& dir, const String& id)
     return failures == 0 ? 0 : 1;
 }
 
+int cmdCaptures (const File& root, const StringArray& ids)
+{
+    using namespace weavecheck;
+    const double sr = 48000.0;
+    const int block = 256;
+    const auto folder = root != File() ? root : skyloom::Shared::findCaptures ({});
+    Library lib;
+    lib.useCaptures (folder);
+    if (! lib.usesCaptures()) { std::cout << "no LiquidSonics captures found" << std::endl; return 1; }
+    std::cout << folder.getFullPathName() << ": " << lib.getPrograms().size() << " programs, early patterns "
+              << lib.getErPatternPrograms().size() << std::endl;
+    for (const auto& c : lib.getCategories())
+    {
+        int n = 0, takes = 0;
+        for (const auto& p : lib.getPrograms())
+            if (p.category == c) { ++n; takes += (int) p.captures.heads.size(); }
+        std::cout << "  " << c << " " << n << " (" << takes << " captures)" << std::endl;
+    }
+
+    int failures = 0;
+    for (const auto& id : ids)
+    {
+        const auto* p = lib.find (id);
+        if (p == nullptr) { std::cout << "no program " << id << std::endl; ++failures; continue; }
+        for (auto routing : { Routing::TrueStereo, Routing::MonoToStereo })
+        {
+            String err;
+            auto t0 = std::chrono::steady_clock::now();
+            auto src = skyloom::loadProgram (*p, routing, sr, err);
+            const double load = std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count();
+            if (src == nullptr) { std::cout << err << std::endl; ++failures; continue; }
+            std::cout << id << (routing == Routing::MonoToStereo ? " (mono to stereo)" : "") << ": " << 1 + src->lateTakes.size()
+                      << " captures, " << String (src->length() / sr, 2) << " s, RT " << String (src->nativeRT, 2) << " s, load "
+                      << String (load, 2) << " s" << std::endl;
+
+            std::vector<std::array<std::vector<float>, 4>> takes;
+            takes.push_back (src->ch);
+            for (size_t k = 0; k < src->lateTakes.size(); ++k)
+            {
+                auto t = src->earlyTakes[k];
+                for (int c = 0; c < 4; ++c)
+                    for (size_t i = 0; i < t[(size_t) c].size(); ++i) t[(size_t) c][i] += src->lateTakes[k][(size_t) c][i];
+                takes.push_back (t);
+            }
+
+            for (bool split : { false, true })
+            {
+                DesignParams d;
+                d.decay = src->nativeRT;
+                d.splitLate = split;
+                std::shared_ptr<const BuiltIR> still = designIR (*src, nullptr, d);
+                d.strandCount = WeaveClock::kTails - 1;
+                t0 = std::chrono::steady_clock::now();
+                std::shared_ptr<const BuiltIR> ir = designIR (*src, nullptr, d);
+                const double build = std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count();
+
+                double worst = 0.0;
+                size_t longest = 0;
+                for (int k = 0; k < d.strandCount; ++k)
+                {
+                    const auto& want = takes[(size_t) k % takes.size()];
+                    for (int c = 0; c < 4; ++c)
+                    {
+                        auto sample = [&] (const std::array<std::vector<float>, 4>& x, size_t i) {
+                            return i < x[(size_t) c].size() ? (double) x[(size_t) c][i] : 0.0;
+                        };
+                        for (size_t i = 0; i < want[(size_t) c].size(); ++i)
+                        {
+                            double v = sample (ir->ch, i) + sample (ir->chStrands[(size_t) k], i);
+                            if (split) v += sample (ir->late, i) + sample (ir->lateStrands[(size_t) k], i);
+                            worst = std::max (worst, std::abs (v - want[(size_t) c][i]));
+                        }
+                        longest = std::max (longest, ir->chStrands[(size_t) k][(size_t) c].size());
+                        if (split) longest = std::max (longest, ir->lateStrands[(size_t) k][(size_t) c].size());
+                    }
+                }
+                std::cout << "  " << (split ? "early and late apart" : "one response") << ": " << ir->chStrands.size() << " + "
+                          << ir->lateStrands.size() << " strands, longest " << String (longest / sr, 2) << " s, build "
+                          << String (build, 2) << " s; mean + strand k = capture k, max error " << String (worst, 9) << std::endl;
+                if (worst > 1e-4) { ++failures; std::cout << "FAIL strands do not rebuild the captures" << std::endl; }
+                {
+                    auto longer = d;
+                    longer.decay = 2.0f * src->nativeRT;
+                    const auto t1 = std::chrono::steady_clock::now();
+                    auto l = designIR (*src, nullptr, longer);
+                    longer.strandCount = 0;
+                    const auto t2 = std::chrono::steady_clock::now();
+                    designIR (*src, nullptr, longer);
+                    const auto t3 = std::chrono::steady_clock::now();
+                    std::cout << "    decay x2: build " << String (std::chrono::duration<double> (t2 - t1).count(), 2) << " s with the 8 captures, "
+                              << String (std::chrono::duration<double> (t3 - t2).count(), 2) << " s without, " << String (l->length() / sr, 2) << " s long" << std::endl;
+                }
+
+                if (routing != Routing::TrueStereo) continue;
+                const int onset = onsetOf (*still);
+                const int hits = 8, gap = still->length() + (int) (0.5 * sr);
+                std::vector<int> at;
+                for (int h = 0; h < hits; ++h) at.push_back ((int) (sr + h * gap + 0.37 * (h % 3) * sr + 0.113 * h * sr));
+                const int total = at.back() + still->length() + 4 * block;
+                std::vector<float> inL ((size_t) total, 0.0f), inR ((size_t) total, 0.0f);
+                for (int a : at) inL[(size_t) a] = 1.0f;
+                const auto moving = runEngine (ir, sr, block, inL, inR);
+                std::cout << "    moving share of 8 impulses:";
+                for (auto [from, to] : std::vector<std::pair<double, double>> { { 0.003, 0.04 }, { 0.04, 0.16 }, { 0.16, 0.32 },
+                                                                                { 0.32, 0.6 }, { 0.6, 1.2 }, { 1.2, 2.4 } })
+                {
+                    const int a0 = onset + (int) (from * sr), a1 = std::min (onset + (int) (to * sr), still->length());
+                    if (a1 <= a0) break;
+                    double v = 0.0, c = 0.0;
+                    for (int i = a0; i < a1; ++i)
+                        for (const auto* ch : { &moving.l, &moving.r })
+                        {
+                            double m = 0.0;
+                            for (int a : at) m += (*ch)[(size_t) (a + i)];
+                            m /= hits;
+                            for (int a : at) { const double x = (*ch)[(size_t) (a + i)]; v += (x - m) * (x - m); }
+                            c += m * m;
+                        }
+                    std::cout << "  " << String (1000 * from, 0) << "-" << String (1000 * to, 0) << " ms "
+                              << String (100 * (v / (hits - 1)) / (v / (hits - 1) + c), 1) << " %";
+                }
+                std::cout << std::endl;
+
+                const int secs = 20;
+                std::mt19937 rng (11);
+                std::normal_distribution<float> gauss;
+                std::vector<float> nL ((size_t) (secs * sr)), nR ((size_t) (secs * sr));
+                for (size_t i = 0; i < nL.size(); ++i) { nL[i] = 0.1f * gauss (rng); nR[i] = 0.1f * gauss (rng); }
+                const auto a = runEngine (still, sr, block, nL, nR);
+                const auto b = runEngine (ir, sr, block, nL, nR);
+                std::vector<double> perSec;
+                double ea = 0.0, eb = 0.0;
+                for (int sec = 8; sec < secs; ++sec)
+                {
+                    double x = 0.0, y = 0.0;
+                    for (size_t i = (size_t) (sec * sr); i < (size_t) ((sec + 1) * sr); ++i)
+                    {
+                        x += (double) a.l[i] * a.l[i] + (double) a.r[i] * a.r[i];
+                        y += (double) b.l[i] * b.l[i] + (double) b.r[i] * b.r[i];
+                    }
+                    ea += x; eb += y;
+                    perSec.push_back (10.0 * std::log10 (y / x));
+                }
+                const auto [lo, hi] = std::minmax_element (perSec.begin(), perSec.end());
+                std::cout << "    steady noise vs capture 1: " << String (10.0 * std::log10 (eb / ea), 2) << " dB (per second "
+                          << String (*lo, 2) << " .. " << String (*hi, 2) << "), CPU " << String (100.0 * a.seconds / secs, 2)
+                          << " % static, " << String (100.0 * b.seconds / secs, 2) << " % with Weave" << std::endl;
+            }
+        }
+    }
+    return failures == 0 ? 0 : 1;
+}
+
 int main (int argc, char* argv[])
 {
     ScopedJuceInitialiser_GUI juce;
@@ -1845,6 +2004,14 @@ int main (int argc, char* argv[])
     if (cmd == "sursweep") return cmdSurAll (rate, opt ("--block", "512").getIntValue(), args.contains ("--quick"));
     if (cmd == "rt") { StringArray n; for (int i = 1; i < args.size(); ++i) n.add (args[i]); return cmdRt (n); }
     if (cmd == "weave") return cmdWeave (dir, opt ("--program", "Halls/Large Hall"));
+    if (cmd == "captures")
+    {
+        StringArray ids;
+        for (int i = 1; i < args.size(); ++i)
+            if (args[i].startsWith ("LS/")) ids.add (args[i]);
+        if (ids.isEmpty()) ids.addArray ({ "LS/Halls1/16 Amsterdam Hall", "LS/Halls2/01 Large Hall" });
+        return cmdCaptures (File (opt ("--ls", "")), ids);
+    }
     if (cmd == "golden") return cmdGolden (File::getCurrentWorkingDirectory().getChildFile (opt ("--out", "build/golden.f32")), opt ("--block", "512").getIntValue());
     if (cmd == "plugin") return cmdPlugin (rate, opt ("--block", "512").getIntValue());
     if (cmd == "gui") return cmdGui (File::getCurrentWorkingDirectory().getChildFile (opt ("--out", "build/gui")), rate, opt ("--block", "512").getIntValue(), opt ("--theme", "0").getIntValue(), opt ("--scale", "1").getFloatValue());

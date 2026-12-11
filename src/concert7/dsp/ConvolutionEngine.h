@@ -48,7 +48,7 @@ struct WeaveControl
 
 struct WeaveClock
 {
-    static constexpr int kTails = 8;
+    static constexpr int kTails = 9;
     double phase = 0.0;
     juce::int64 period = 0;
     int current = 1, next = 2;

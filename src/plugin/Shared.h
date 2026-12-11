@@ -18,8 +18,9 @@ public:
     static juce::Array<juce::File> irLocations();
     static juce::File loadLibrary (Library& library);
     static bool looksLikeLibrary (const juce::File& folder);
+    static juce::File findCaptures (const juce::File& saved);
 
-    juce::File getIRFolder() const { return irFolder; }
+    juce::File getIRFolder() const { return library.usesCaptures() ? library.getCapturesFolder() : irFolder; }
     bool hasLibrary() const { return ! library.getPrograms().empty(); }
     const Library& getLibrary() const { return library; }
     juce::String getDefaultProgramId() const;

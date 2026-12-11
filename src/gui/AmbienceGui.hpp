@@ -43,6 +43,7 @@ struct Bank
     int numSets;
     const char* const* setNames;
     const int* catSet;
+    bool captures;
 };
 
 struct MenuItem

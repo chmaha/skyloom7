@@ -95,15 +95,58 @@ File Shared::loadLibrary (Library& library)
     return {};
 }
 
+File Shared::findCaptures (const File& saved)
+{
+    const auto env = SystemStats::getEnvironmentVariable ("SKYLOOM7_LS", {});
+    if (env.equalsIgnoreCase ("off")) return {};
+    if (env.isNotEmpty()) return Library::looksLikeCaptures (File (env)) ? File (env) : File();
+    if (Library::looksLikeCaptures (saved)) return saved;
+
+    Array<File> bases;
+    for (const auto& c : irLocations())
+        if (c.isDirectory()) bases.addIfNotAlreadyThere (c);
+    for (auto kind : { File::userHomeDirectory, File::userMusicDirectory, File::userDocumentsDirectory })
+    {
+        auto f = File::getSpecialLocation (kind);
+        if (kind == File::userHomeDirectory) f = f.getChildFile ("Downloads");
+        if (f.isDirectory()) bases.addIfNotAlreadyThere (f);
+    }
+    auto named = [] (const File& f) {
+        const auto n = f.getFileName();
+        return n.containsIgnoreCase ("Bricasti") || n.containsIgnoreCase ("LiquidSonics") || n.containsIgnoreCase ("Fusion-IR");
+    };
+    for (const auto& base : bases)
+        for (const auto& e : RangedDirectoryIterator (base, false, "*", File::findDirectories))
+        {
+            const auto f = e.getFile();
+            if (! named (f)) continue;
+            if (Library::looksLikeCaptures (f)) return f;
+            for (const auto& inner : RangedDirectoryIterator (f, false, "*", File::findDirectories))
+                if (Library::looksLikeCaptures (inner.getFile())) return inner.getFile();
+        }
+    return {};
+}
+
 Shared::Shared()
 {
     irFolder = loadLibrary (library);
     settings = std::make_unique<PropertiesFile> (settingsOptions());
+    const auto captures = findCaptures (File (settings->getValue ("capturesFolder")));
+    if (captures != File())
+    {
+        library.useCaptures (captures);
+        if (library.usesCaptures() && SystemStats::getEnvironmentVariable ("SKYLOOM7_LS", {}).isEmpty())
+        {
+            settings->setValue ("capturesFolder", captures.getFullPathName());
+            settings->saveIfNeeded();
+        }
+    }
 }
 
 String Shared::getDefaultProgramId() const
 {
-    if (library.find ("Halls/Amsterdam Hall") != nullptr) return "Halls/Amsterdam Hall";
+    for (const auto* id : { "LS/Halls1/16 Amsterdam Hall", "Halls/Amsterdam Hall" })
+        if (library.find (id) != nullptr) return id;
     return library.getPrograms().empty() ? String() : library.getPrograms().front().id;
 }
 

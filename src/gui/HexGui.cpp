@@ -858,6 +858,7 @@ std::string HexGui::tipFor (int id) const
         case 313: case 314: return "Previous / next program";
         case 315: return "Choose a program";
         case 900: return "Colour theme";
+        case 901: return "LiquidSonics Fusion-IR sources found: every program has eight captures and Weave moves between them";
         case 920: return lock ? "Mix locked: program changes keep Mix, Level, Width and Output" : "Lock Mix: keep Mix, Level, Width and Output when changing program";
         default: return "";
     }
@@ -922,6 +923,7 @@ void HexGui::layoutFlow()
     hits.push_back ({ 396 + kPbx, 10, 396 + kPbx + cw + 28, 50, 312 });
     hits.push_back ({ 396 + kPbx + cw + 28, 10, 756 + kPbx, 50, 315 });
     hits.push_back ({ 960, 16, 1045, 40, 900 });
+    if (bank.captures) hits.push_back ({ 838, 16, 946, 40, 901 });
     hits.push_back ({ kLockX - 11, kLockY - 12, kLockX + 11, kLockY + 12, 920 });
     const double by = (kBarY0 + kBarY1) / 2;
     hits.push_back ({ 515, by - 12, 545, by + 12, 330 });
@@ -1148,6 +1150,12 @@ void HexGui::drawFlow()
     title (1, 24 + titleWidth (0, 24) + 13, 30, 12, th.su);
     text (24 + titleWidth (0, 24) + 13, 39, "WITH WEAVE TECHNOLOGY", fCaps, th.ti, 1, 0);
 
+    if (bank.captures)
+    {
+        roundRect (838, 16, 946, 40, 12, hot == 901 ? mulc (pal.hdrTop, 1.5) : mulc (pal.hdrTop, 1.25), 1);
+        disc (852, 28, 4, th.ac, th.ac, 1);
+        text (864, 28, "LS CAPTURES", fCaps, th.t2, 1, 0);
+    }
     const bool themeHot = hot == 900;
     roundRect (960, 16, 1045, 40, 12, themeHot ? mulc (pal.hdrTop, 1.5) : mulc (pal.hdrTop, 1.25), 1);
     disc (974, 28, 4, th.ac, th.ac, 1);

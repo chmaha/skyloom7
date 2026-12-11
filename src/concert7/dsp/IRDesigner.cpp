@@ -1342,6 +1342,11 @@ void prepareTake (std::array<std::vector<float>, 4>& take, const SourceIR& dst)
 }
 } // namespace
 
+void prepareSourceTake (std::array<std::vector<float>, 4>& take, const SourceIR& src)
+{
+    prepareTake (take, src);
+}
+
 std::shared_ptr<SourceIR> loadSourceIR (const IRPreset& preset, double hostRate, String& error)
 {
     const auto variant = preset.bestVariantFor (hostRate).second;
@@ -1527,7 +1532,11 @@ public:
         fillDisplay();
         if (p.splitLate)
             splitForModulation();
-        if (p.strandCount > 0)
+        else if (captureWeave)
+            assembleTakes();
+        if (captureWeave)
+            weaveCaptures();
+        else if (p.strandCount > 0)
             weaveStrands();
     }
 
@@ -1545,9 +1554,11 @@ private:
     const std::vector<int> chans = src.trueStereo ? std::vector<int> { 0, 1, 2, 3 } : std::vector<int> { 0, 3 };
     const bool blocks = src.hasBlocks();
     // the other takes, as responses of their own (the reflections only where they are the preset's own)
-    const bool earlyTakes = p.splitLate && blocks && pattern == nullptr && p.takes == TakeMode::EarlyAndLate
-                         && ! src.earlyTakes.empty();
-    const bool lateTakes = p.splitLate && blocks && p.takes != TakeMode::Off && ! src.lateTakes.empty();
+    // Weave on split captures with takes: the strands are the takes themselves
+    const bool captureWeave = p.strandCount > 0 && blocks && ! src.lateTakes.empty();
+    const bool earlyTakes = blocks && pattern == nullptr && ! src.earlyTakes.empty()
+                         && ((p.splitLate && p.takes == TakeMode::EarlyAndLate) || captureWeave);
+    const bool lateTakes = blocks && ! src.lateTakes.empty() && ((p.splitLate && p.takes != TakeMode::Off) || captureWeave);
 
     // ---- early / late crossover
     const float splitSec = jlimit (0.015f, kSplitMaxSeconds, 0.25f * src.nativeRT);
@@ -1760,22 +1771,51 @@ private:
         }
 
         planLate();
+        struct Job
+        {
+            size_t ci;
+            const std::array<std::vector<float>, 4>* from;
+            int64 seed;
+            bool measure;
+            std::vector<float>* to;
+        };
+        std::vector<Job> jobs;
+        std::vector<int64> takeSeed (lateOfTake.size());
+        for (size_t t = 0; t < lateOfTake.size(); ++t)
+        {
+            // every take with a fine structure of its own continues with noise of its own
+            const bool own = ! captureWeave || std::abs (takeCorrelation (src.lateTakes[t], src.lateBlock)) < kOwnTakeCorrelation;
+            takeSeed[t] = own ? 0x3a00 + (int64) t : 0x5eed;
+        }
         for (size_t ci = 0; ci < chans.size(); ++ci)
         {
-            const int c = chans[ci];
-            lateInput (blocks ? src.lateBlock : src.ch, c, lateIn);
-            late[(size_t) c] = resynthesise (ci, 0x5eed, measureLevel);
+            const auto c = (size_t) chans[ci];
+            jobs.push_back ({ ci, blocks ? &src.lateBlock : &src.ch, 0x5eed, measureLevel, &late[c] });
             if (takeVariant)
-            {
-                lateInput (src.lateTake, c, lateIn);
-                variantLate[(size_t) c] = resynthesise (ci, 0x7a4e, false);
-            }
-            // every take continues with noise of its own
+                jobs.push_back ({ ci, &src.lateTake, 0x7a4e, false, &variantLate[c] });
             for (size_t t = 0; t < lateOfTake.size(); ++t)
-            {
-                lateInput (src.lateTakes[t], c, lateIn);
-                lateOfTake[t][(size_t) c] = resynthesise (ci, 0x3a00 + (int64) t, false);
-            }
+                jobs.push_back ({ ci, &src.lateTakes[t], takeSeed[t], false, &lateOfTake[t][c] });
+        }
+        auto run = [this] (const Job& j, Scratch& scratch) {
+            lateInput (*j.from, chans[j.ci], scratch.lateIn);
+            *j.to = resynthesise (j.ci, j.seed, j.measure, scratch);
+        };
+        if (jobs.size() <= chans.size() + 1)
+        {
+            Scratch scratch (stft.N);
+            for (const auto& j : jobs) run (j, scratch);
+        }
+        else
+        {
+            const int workers = (int) std::min<size_t> (jobs.size(), std::max (1u, std::thread::hardware_concurrency()));
+            std::atomic<size_t> next { 0 };
+            std::vector<std::future<void>> pool;
+            for (int w = 0; w < workers; ++w)
+                pool.push_back (std::async (std::launch::async, [&] {
+                    Scratch scratch (stft.N);
+                    for (size_t i; (i = next++) < jobs.size();) run (jobs[i], scratch);
+                }));
+            for (auto& f : pool) f.get();
         }
 
         // the user's roll-off and Smooth stay: the late energy without them (staticAmp over the mid bins, weighted
@@ -1812,7 +1852,6 @@ private:
     std::vector<float> synthCorrDb;
     bool haveLines = false;
     std::vector<std::complex<float>> phasor;
-    std::vector<float> lateIn, refAmp, refTime;
     float synthGain = 0.0f;
 
     void planLate()
@@ -1923,9 +1962,6 @@ private:
         for (int i = 0; i < kPhaseTableSize; ++i)
             phasor[(size_t) i] = std::polar (1.0f, MathConstants<float>::twoPi * (float) i / (float) kPhaseTableSize);
 
-        lateIn.resize ((size_t) len);
-        refAmp.resize ((size_t) bins);
-        refTime.resize ((size_t) bins);
         synthGain = std::sqrt ((float) N / (float) hop); // incoherent overlap-add compensation
     }
 
@@ -2009,9 +2045,23 @@ private:
 
     // the late reverb of channel ci from lateIn: the measured part modified, the continuation synthesised with
     // random phases drawn from seed (another seed for the variant: its continuation has its own fine structure)
-    std::vector<float> resynthesise (size_t ci, int64 seed, bool measure)
+    struct Scratch
+    {
+        explicit Scratch (int size) : stft (size), re ((size_t) stft.bins), im ((size_t) stft.bins), refAmp ((size_t) stft.bins),
+                                      refTime ((size_t) stft.bins) {}
+        Stft stft;
+        std::vector<float> lateIn, re, im, refAmp, refTime;
+    };
+
+    std::vector<float> resynthesise (size_t ci, int64 seed, bool measure, Scratch& scratch)
     {
         const int c = chans[ci];
+        auto& stft = scratch.stft;
+        const auto& lateIn = scratch.lateIn;
+        auto& re = scratch.re;
+        auto& im = scratch.im;
+        auto& refAmp = scratch.refAmp;
+        auto& refTime = scratch.refTime;
 
         // analysis of the measured late part
         const int storedFrames = std::max (0, srcFrames - firstFrame);
@@ -2317,6 +2367,77 @@ private:
         weave (out.ch, out.chStrands, kWeaveSeed);
         if (out.hasLate())
             weave (out.late, out.lateStrands, kWeaveSeed + 0x1d3);
+    }
+
+    // ---- Weave on split captures: every take as a whole response (ch), the mean stays and the takes' differences move
+    std::vector<std::array<std::vector<float>, 4>> wholeTakes;
+
+    void assembleTakes()
+    {
+        const size_t n = lateOfTake.size();
+        wholeTakes.assign (n, {});
+        for (size_t t = 0; t < n; ++t)
+            for (int c : chans)
+                assemble (wholeTakes[t][(size_t) c], t < earlyOfTake.size() ? earlyOfTake[t][(size_t) c] : early[(size_t) c], gE,
+                          lateOfTake[t][(size_t) c], gL);
+    }
+
+    void weaveCaptures()
+    {
+        auto weave = [&] (std::array<std::vector<float>, 4>& part, const std::vector<std::array<std::vector<float>, 4>>& others,
+                          std::vector<std::array<std::vector<float>, 4>>& strands) {
+            strands.clear();
+            const int count = 1 + (int) others.size();
+            auto take = [&] (int k) -> const std::array<std::vector<float>, 4>& { return k == 0 ? part : others[(size_t) (k - 1)]; };
+            std::array<std::vector<float>, 4> mean;
+            float peak = 0.0f;
+            for (int c : chans)
+            {
+                auto& m = mean[(size_t) c];
+                m.assign (part[(size_t) c].size(), 0.0f);
+                for (int k = 0; k < count; ++k)
+                {
+                    const auto& x = take (k)[(size_t) c];
+                    for (size_t i = 0; i < std::min (m.size(), x.size()); ++i) m[i] += x[i];
+                }
+                for (auto& v : m) { v /= (float) count; peak = std::max (peak, std::abs (v)); }
+            }
+            std::vector<std::array<std::vector<float>, 4>> diffs ((size_t) count);
+            for (int k = 0; k < count; ++k)
+            {
+                size_t end = 0;
+                for (int c : chans)
+                {
+                    const auto& x = take (k)[(size_t) c];
+                    auto& d = diffs[(size_t) k][(size_t) c];
+                    d.assign (mean[(size_t) c].size(), 0.0f);
+                    for (size_t i = 0; i < d.size(); ++i)
+                    {
+                        d[i] = (i < x.size() ? x[i] : 0.0f) - mean[(size_t) c][i];
+                        if (std::abs (d[i]) > peak * 1e-5f) end = i + 1;
+                    }
+                }
+                for (int c : chans) diffs[(size_t) k][(size_t) c].resize (std::max<size_t> (end, 1));
+            }
+            for (int s = 0; s < p.strandCount; ++s)
+                strands.push_back (diffs[(size_t) (s % count)]);
+            part = std::move (mean);
+        };
+        if (p.splitLate)
+        {
+            std::vector<std::array<std::vector<float>, 4>> earlyOthers = out.earlyTakes;
+            while (earlyOthers.size() < out.lateTakes.size()) earlyOthers.push_back (out.ch);
+            earlyOthers.resize (out.lateTakes.size());
+            weave (out.ch, earlyOthers, out.chStrands);
+            weave (out.late, out.lateTakes, out.lateStrands);
+        }
+        else
+            weave (out.ch, wholeTakes, out.chStrands);
+        out.earlyTakes.clear();
+        out.lateTakes.clear();
+        out.earlyTakeRho.clear();
+        out.lateTakeRho.clear();
+        wholeTakes.clear();
     }
 
     // ---- modulation: early part, late reverb and its variant as responses of their own
