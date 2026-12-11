@@ -21,7 +21,10 @@
 html { font: 10.5pt/1.55 "Fira Sans", sans-serif; color: var(--ink); }
 body { margin: 0; }
 h1, h2, h3 { font-family: "Fira Sans", sans-serif; line-height: 1.15; color: #141111; }
-h1 { font-size: 26pt; margin: 0 0 6mm; break-before: page; string-set: chapter content(text); }
+h1 { font-size: 26pt; margin: 14mm 0 6mm; break-after: avoid; string-set: chapter content(text); }
+h1#intro { break-before: page; margin-top: 0; }
+h1 + p { break-after: avoid; }
+h1#credits { break-before: page; margin-top: 0; }
 h1 .num { color: var(--ac); }
 h2 { font-size: 15pt; margin: 8mm 0 2.5mm; break-after: avoid; }
 h3 { font-size: 11.5pt; margin: 5mm 0 1.5mm; break-after: avoid; font-family: "Fira Sans"; font-weight: 600; }
@@ -86,8 +89,8 @@ figcaption { font-size: 9pt; color: var(--mute); margin-top: 2mm; }
   box-shadow: 0 0 0 .4mm rgba(18,17,16,.85);
 }
 .legend { list-style: none; padding: 0; margin: 3mm 0 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 8mm; }
-.legend li { break-inside: avoid; display: flex; gap: 2.5mm; margin: 0 0 2.2mm; font-size: 9.6pt; }
-.legend .n { flex: none; width: 4.4mm; height: 4.4mm; border-radius: 50%; background: var(--dk); color: var(--ac); font: 600 6.6pt/4.4mm "Fira Sans"; text-align: center; }
+.legend li { break-inside: avoid; display: grid; grid-template-columns: 4.4mm 1fr; column-gap: 2.5mm; margin: 0 0 2.2mm; font-size: 9.6pt; }
+.legend .n { display: block; align-self: start; box-sizing: border-box; width: 4.6mm; height: 4.6mm; margin-top: .1mm; border: .3mm solid #141111; border-radius: 50%; background: none; color: #141111; font: 600 7pt/4mm "Fira Sans"; text-align: center; }
 .legend b { display: block; }
 
 /* Tables */
@@ -109,5 +112,5 @@ table.cats td:nth-child(2) { width: 12%; color: var(--ac); font-weight: 600; }
 .themegrid figcaption { margin-top: 1mm; }
 
 .modes td:first-child { width: 30%; }
-.panel { margin: 3mm 0 3mm; }
+.panel { margin: 3mm 0 3mm; break-after: avoid; }
 .panel img { width: 100%; border-radius: 1.5mm; }

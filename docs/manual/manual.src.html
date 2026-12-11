@@ -90,7 +90,7 @@
 
 <h1 id="install"><span class="num">2</span> Installation</h1>
 <p>Each installer carries the plugins and one impulse-response pack, <code>Skyloom7.irpack</code> (about 120&nbsp;MB), which every plugin format on the computer shares. Download the installer for your system from the releases page: <a href="https://github.com/chmaha/skyloom7/releases">github.com/chmaha/skyloom7/releases</a>.</p>
-<table>
+<table class="keep">
   <tr><th>System</th><th>Plugins</th><th>Impulse responses</th></tr>
   <tr><td>Linux, per user</td><td><code>~/.vst3</code>, <code>~/.clap</code></td><td><code>~/.local/share/Skyloom7</code></td></tr>
   <tr><td>Linux, all users</td><td><code>/usr/lib/vst3</code>, <code>/usr/lib/clap</code></td><td><code>/usr/share/Skyloom7</code></td></tr>
@@ -137,7 +137,7 @@
 <p>The display shows the category on the left and the program on the right. Click the category for a menu of the categories (six for Samplicity, eleven for the LiquidSonics captures), or the program name for every program in the current category. The arrows either side step to the previous or next program across all categories. The theme pill on the right picks the colour theme (chapter 9): Auto, the default, colours each category differently. Each instance saves its theme with the project. When the LiquidSonics captures are found (chapter 1), a second pill to the left of it shows the library in use, <b>LS CAPTURES</b> or <b>SAMPLICITY</b>; click it to switch.</p>
 
 <h2 id="early">3.2 Early</h2>
-<table class="r">
+<table class="keep r">
   <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
   <tr><td>Pre-delay</td><td>0 to 500 ms</td><td>Delay before the reverb, reflections included. Pre-delay Sync on the Early page locks it to the host tempo.</td></tr>
   <tr><td>Pattern</td><td>Preset, 1 to 32</td><td>Replaces the early reflections with those of another program while keeping this program's tail. Preset plays the program's own reflections.</td></tr>
@@ -145,7 +145,7 @@
 </table>
 
 <h2 id="late">3.3 Late Tail</h2>
-<table class="r">
+<table class="keep r">
   <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
   <tr><td>Decay Time</td><td>0.2 to 30 s</td><td>Rebuilds the response to this reverb time (chapter 5). Double-click to return to the program's own decay.</td></tr>
   <tr><td>VLF Time</td><td>0.5 to 20 s</td><td>Decay time of the very-low-frequency layer.</td></tr>
@@ -153,7 +153,7 @@
 </table>
 
 <h2 id="output">3.4 Output</h2>
-<table class="r">
+<table class="keep r">
   <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
   <tr><td>Mix</td><td>0 to 100&nbsp;%</td><td>Balance between dry signal and reverb on a smooth law: the louder side stays at unity and the other fades in, so 50&nbsp;% is dry and reverb both at full level.</td></tr>
   <tr><td>Lock</td><td>on / off</td><td>When closed, Mix, Level, Width and Output keep their settings when you change program. On by default.</td></tr>
@@ -166,7 +166,7 @@
 <p>Four meters on one dB scale (&minus;60 to +6 dB): IN (the input), REVERB (the wet signal after the tone, width, gate, ducker and Master Equaliser), VLF (the very-low-frequency layer) and OUT (the plugin output). On a surround track the card changes into meters per speaker row (chapter 8.3).</p>
 
 <h1 id="programs"><span class="num">4</span> Programs</h1>
-<table class="cats">
+<table class="keep cats">
   <tr><th>Category</th><th>Programs</th><th>Character</th></tr>
   <tr><td>Halls</td><td>27</td><td>Concert and recital halls, from intimate to vast, with long, even tails.</td></tr>
   <tr><td>Rooms</td><td>35</td><td>Studios, live rooms and everyday rooms, small to large.</td></tr>
@@ -188,7 +188,7 @@
 <h1 id="decay"><span class="num">5</span> Decay Time and the native decay</h1>
 <p>Each program's capture has its own reverb time. Skyloom 7 measures it the standard way, as the ISO 3382 T<sub>mid</sub>: the mean decay of the 500 Hz and 1 kHz octaves. That is the value Decay Time shows when a program loads, and what a double-click on the knob returns to.</p>
 <p>Turn Decay Time and the response is rebuilt, not time-stretched: its energy is reshaped band by band so it dies away at the new rate, with the same early reflections and the same tone. Decay Mode on the Decay page chooses how:</p>
-<table class="modes">
+<table class="keep modes">
   <tr><th>Decay Mode</th><th>What it does</th></tr>
   <tr><td>Sabine (natural)</td><td>Every band changes as it would in a real room made larger or more reverberant. The most natural choice and the default.</td></tr>
   <tr><td>Proportional (brilliant)</td><td>Every band is scaled by the same factor, so high frequencies keep more of their length.</td></tr>
@@ -204,7 +204,7 @@
 
 <h2 id="t-decay">6.1 Decay</h2>
 <figure class="panel"><img src="../img/ember/panel-decay.webp" alt="Decay page"></figure>
-<table class="r">
+<table class="keep r">
   <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
   <tr><td>Decay Mode</td><td>five modes</td><td>How a new Decay Time reshapes the response (chapter 5).</td></tr>
   <tr><td>Low Freq</td><td>80 Hz to 4.8 kHz</td><td>Crossover of the low decay band.</td></tr>
@@ -215,7 +215,7 @@
 
 <h2 id="t-early">6.2 Early</h2>
 <figure class="panel"><img src="../img/ember/panel-early.webp" alt="Early page"></figure>
-<table class="r">
+<table class="keep r">
   <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
   <tr><td>Early Roll-off</td><td>80 Hz to Off</td><td>High cut on the early reflections.</td></tr>
   <tr><td>Late Roll-off</td><td>80 Hz to Off</td><td>High cut on the tail.</td></tr>
@@ -225,7 +225,7 @@
 
 <h2 id="t-echoes">6.3 Echoes</h2>
 <figure class="panel"><img src="../img/ember/panel-echoes.webp" alt="Echoes page"></figure>
-<table class="r">
+<table class="keep r">
   <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
   <tr><td>Echo Level</td><td>Off to 0 dB</td><td>Level of echo voices that feed the reverb.</td></tr>
   <tr><td>Echo Time</td><td>100 to 1000 ms</td><td>Spacing of the echo voices.</td></tr>
@@ -234,7 +234,7 @@
 
 <h2 id="t-tone">6.4 Tone</h2>
 <figure class="panel"><img src="../img/ember/panel-tone.webp" alt="Tone page"></figure>
-<table class="r">
+<table class="keep r">
   <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
   <tr><td>Low Shelf, Low Gain</td><td>20 Hz to 2 kHz, &plusmn;18 dB</td><td>Low shelf on the reverb.</td></tr>
   <tr><td>High Shelf, High Gain</td><td>1 to 20 kHz, &plusmn;18 dB</td><td>High shelf on the reverb.</td></tr>
@@ -273,7 +273,7 @@
 
 <h2 id="t-options">6.7 Options</h2>
 <figure class="panel"><img src="../img/ember/panel-options.webp" alt="Options page"></figure>
-<table class="r">
+<table class="keep r">
   <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
   <tr><td>Input</td><td>True Stereo, Mono to Stereo, No Crossfeed</td><td>Which capture plays and how the inputs feed it (chapter 4).</td></tr>
   <tr><td>Smooth</td><td>Off to 100&nbsp;%</td><td>Evens out the grain of the tail.</td></tr>
@@ -286,7 +286,7 @@
 <h1 id="eq"><span class="num">7</span> Master Equaliser</h1>
 <p>Click <b>Master Equaliser</b> on the bottom bar to open it; the power icon beside it switches the whole equaliser on and off. It works on the reverb only, after every other stage, and each band has its own switch.</p>
 <figure class="panel"><img src="../img/ember/panel-eq.webp" alt="Master Equaliser"></figure>
-<table class="r">
+<table class="keep r">
   <tr><th>Band</th><th>Range</th><th>What it does</th></tr>
   <tr><td>Lo Cut</td><td>20 to 500 Hz</td><td>High-pass filter.</td></tr>
   <tr><td>Low</td><td>40 Hz to 2 kHz, &plusmn;18 dB, Q 0.1 to 4</td><td>Shelf or bell, chosen with the two shape buttons.</td></tr>
@@ -314,7 +314,7 @@
   <tr><td>Clustered Localise</td><td>Only neighbouring pairs feed each other.</td></tr>
   <tr><td>Propagation Off</td><td>No crossfeed at all, and each speaker plays only the reverb of its own input side.</td></tr>
 </table>
-<table class="r">
+<table class="keep r">
   <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
   <tr><td>Feed Centre</td><td>on / off</td><td>The crossfeed also reaches the centre speaker. On by default.</td></tr>
   <tr><td>Mono To Centre</td><td>on / off</td><td>A mono source plays from the centre speaker rather than a phantom centre in L and R.</td></tr>
@@ -328,7 +328,7 @@
 <h1 id="themes"><span class="num">9</span> Themes</h1>
 <p>Six colour themes, chosen from the pill at the top right of the window. Each instance saves its theme with the project.</p>
 <p><b>Auto</b>, the default for a new instance, changes the theme with the program's category, so you can tell at a glance what kind of space is loaded:</p>
-<table>
+<table class="keep">
   <tr><th>Category</th><th>Auto theme</th></tr>
   <tr><td>Halls</td><td>Ember</td></tr>
   <tr><td>Chambers</td><td>Violet</td></tr>
