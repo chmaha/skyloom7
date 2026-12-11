@@ -134,6 +134,7 @@ void SkyloomEditor::buildBank()
     bank.title = &ambience::skyloomTitle();
     bank.captures = proc.getShared().hasCaptures();
     bank.capturesOn = proc.usingCaptures();
+    bank.capturesOffer = ! bank.captures && ! SystemStats::getEnvironmentVariable ("SKYLOOM7_LS", {}).equalsIgnoreCase ("off");
     bank.credit = bank.capturesOn ? "LiquidSonics Fusion-IR sources for the Bricasti M7" : "Samplicity M7 impulse responses";
     bank.variant = 2;
     bank.numParams = 0;
@@ -311,6 +312,120 @@ std::vector<std::string> SkyloomEditor::choiceNames (int k) const
     return out;
 }
 
+ambience::SetupState SkyloomEditor::setupState() const
+{
+    using S = ambience::SetupState;
+    auto& inst = proc.getShared().getInstaller();
+    S s;
+    switch (inst.getPhase())
+    {
+        case CapturesInstaller::Phase::Checking: s.phase = S::kChecking; break;
+        case CapturesInstaller::Phase::Unpacking: s.phase = S::kUnpacking; break;
+        case CapturesInstaller::Phase::Done: s.phase = S::kDone; break;
+        case CapturesInstaller::Phase::Failed: s.phase = S::kFailed; break;
+        case CapturesInstaller::Phase::Idle: break;
+    }
+    s.done = inst.getDone();
+    s.total = inst.getTotal();
+    s.message = inst.getMessage().toStdString();
+    if (! inst.isBusy() && setupMessage.isNotEmpty())
+    {
+        s.phase = setupDone ? S::kDone : S::kFailed;
+        s.message = setupMessage.toStdString();
+    }
+    if (foundArchive != File()) s.found = foundArchive.getFileName().toStdString();
+    return s;
+}
+
+void SkyloomEditor::setupAction (int action)
+{
+    namespace A = ambience::SetupAction;
+    if (action == A::kOpenPage) URL ("https://www.liquidsonics.com/knowledge-base/").launchInDefaultBrowser();
+    else if (action == A::kInstallFound) startInstall (foundArchive);
+    else if (action == A::kCancel) proc.getShared().getInstaller().cancel();
+    else if (action == A::kChooseArchive || action == A::kChooseFolder)
+    {
+        const bool folder = action == A::kChooseFolder;
+        const auto downloads = File::getSpecialLocation (File::userHomeDirectory).getChildFile ("Downloads");
+        chooser = std::make_unique<FileChooser> (folder ? "Choose the folder with the LiquidSonics captures" : "Choose the LiquidSonics archive",
+                                                 downloads, folder ? String() : String ("*.7z;*.zip"));
+        const int flags = FileBrowserComponent::openMode | (folder ? FileBrowserComponent::canSelectDirectories : FileBrowserComponent::canSelectFiles);
+        chooser->launchAsync (flags, [safe = Component::SafePointer<SkyloomEditor> (this)] (const FileChooser& fc) {
+            if (safe != nullptr && fc.getResult() != File()) safe->addFromFile (fc.getResult());
+        });
+    }
+}
+
+void SkyloomEditor::addFromFile (const File& f)
+{
+    if (proc.getShared().hasCaptures() || proc.getShared().getInstaller().isBusy()) return;
+    if (f.isDirectory()) useFolder (f);
+    else startInstall (f);
+}
+
+void SkyloomEditor::startInstall (const File& archive)
+{
+    auto& shared = proc.getShared();
+    if (archive == File() || shared.hasCaptures() || shared.getInstaller().isBusy()) return;
+    setupMessage.clear();
+    setupDone = false;
+    installStarted = true;
+    shared.getInstaller().start (archive, CapturesInstaller::installFolder());
+}
+
+void SkyloomEditor::useFolder (const File& folder)
+{
+    auto& shared = proc.getShared();
+    setupDone = false;
+    const auto found = CapturesInstaller::findCapturesIn (folder);
+    if (found == File() || ! shared.addCaptures (found))
+    {
+        setupMessage = "That folder does not hold the LiquidSonics captures: bank folders such as Halls1, with head-1.flac and tail-1.flac in each program's folder.";
+        return;
+    }
+    proc.setUseCaptures (true);
+    setupDone = true;
+    setupMessage = String ((int) shared.getLibrary (true).getPrograms().size()) + " programs added.";
+}
+
+void SkyloomEditor::captureState()
+{
+    auto& shared = proc.getShared();
+    auto& inst = shared.getInstaller();
+    const bool finished = inst.getPhase() == CapturesInstaller::Phase::Done;
+    if (finished && ! shared.hasCaptures()) shared.addCaptures (inst.getResult());
+    if (finished && installStarted && shared.hasCaptures())
+    {
+        proc.setUseCaptures (true);
+        installStarted = false;
+    }
+    if (gui->setupShown() && ! shared.hasCaptures() && ! inst.isBusy() && --findTicks <= 0)
+    {
+        foundArchive = CapturesInstaller::findArchive();
+        findTicks = 60;
+    }
+}
+
+bool SkyloomEditor::isInterestedInFileDrag (const StringArray& files)
+{
+    if (proc.getShared().hasCaptures() || proc.getShared().getInstaller().isBusy()) return false;
+    for (const auto& f : files)
+        if (f.endsWithIgnoreCase (".7z") || f.endsWithIgnoreCase (".zip") || File (f).isDirectory()) return true;
+    return false;
+}
+
+void SkyloomEditor::filesDropped (const StringArray& files, int, int)
+{
+    for (const auto& f : files)
+        if (f.endsWithIgnoreCase (".7z") || f.endsWithIgnoreCase (".zip") || File (f).isDirectory())
+        {
+            gui->openSetup();
+            addFromFile (File (f));
+            repaint();
+            return;
+        }
+}
+
 bool SkyloomEditor::option (int which) const
 {
     using namespace ambience::GuiOptions;
@@ -420,7 +535,8 @@ void SkyloomEditor::timerCallback()
             if (meters[(size_t) m] < 1e-4f) meters[(size_t) m] = 0.0f;
         }
     }
-    if (proc.usingCaptures() != bank.capturesOn)
+    captureState();
+    if (proc.usingCaptures() != bank.capturesOn || proc.getShared().hasCaptures() != bank.captures)
         refreshBank();
     if (bank.numPrograms > 0)
     {

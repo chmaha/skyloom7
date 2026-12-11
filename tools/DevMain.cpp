@@ -680,6 +680,124 @@ int cmdVst3 (const String& path, double rate, int block)
 
 namespace
 {
+int cmdImport (const File& outDir, const File& archive, double rate, int block)
+{
+    MessageManager::getInstance();
+    int failures = 0;
+    auto fail = [&] (const String& m) { ++failures; std::cout << "FAIL " << m << std::endl; };
+    skyloom::SkyloomProcessor proc;
+    proc.setPlayConfigDetails (2, 2, rate, block);
+    proc.prepareToPlay (rate, block);
+    settle (proc, block, rate);
+    auto& shared = proc.getShared();
+    std::cout << "install folder " << skyloom::CapturesInstaller::installFolder().getFullPathName() << std::endl;
+    if (shared.hasCaptures()) { std::cout << "FAIL captures already found: run with SKYLOOM7_LS pointing nowhere" << std::endl; return 1; }
+    std::cout << "found archive " << skyloom::CapturesInstaller::findArchive().getFullPathName() << std::endl;
+
+    std::unique_ptr<skyloom::SkyloomEditor> ed (dynamic_cast<skyloom::SkyloomEditor*> (proc.createEditor()));
+    auto& gui = ed->getGui();
+    outDir.createDirectory();
+    double clock = 100.0;
+    auto feed = [&] (int blocks) {
+        AudioBuffer<float> b (2, block);
+        MidiBuffer m;
+        for (int i = 0; i < blocks; ++i) { b.clear(); proc.processBlock (b, m); }
+    };
+    auto pump = [&] {
+        ambience::GuiInput in;
+        in.mouseX = 5; in.mouseY = 5; in.now = clock;
+        clock += 0.05;
+        gui.update (in);
+        ed->tick();
+    };
+    auto shot = [&] (const String& name) {
+        pump();
+        auto img = ed->createComponentSnapshot (ed->getLocalBounds(), true, 1.0f);
+        auto file = outDir.getChildFile (name + ".png");
+        file.deleteFile();
+        FileOutputStream os (file);
+        PNGImageFormat().writeImageToStream (img, os);
+        std::cout << "wrote " << file.getFullPathName() << std::endl;
+    };
+    auto click = [&] (double x, double y) {
+        ambience::GuiInput in;
+        in.mouseX = x; in.mouseY = y; in.now = clock;
+        gui.update (in);
+        in.left = true; clock += 0.05; in.now = clock;
+        gui.update (in);
+        in.left = false; clock += 0.05; in.now = clock;
+        gui.update (in);
+        clock += 1.0;
+        ed->tick();
+    };
+    auto& inst = shared.getInstaller();
+    auto waitFor = [&] (std::function<bool()> cond, double seconds) {
+        const auto t0 = Time::getMillisecondCounterHiRes();
+        while (! cond() && Time::getMillisecondCounterHiRes() - t0 < seconds * 1000.0) { Thread::sleep (50); pump(); feed (2); }
+        return cond();
+    };
+
+    shot ("pill-offer");
+    click (892, 28);
+    if (! gui.setupShown()) fail ("the pill did not open the setup");
+    shot ("setup-idle");
+
+    const auto junk = outDir.getChildFile ("junk.zip");
+    {
+        ZipFile::Builder zb;
+        const auto note = outDir.getChildFile ("note.txt");
+        note.replaceWithText ("not captures");
+        zb.addFile (note, 9, "note.txt");
+        junk.deleteFile();
+        FileOutputStream os (junk);
+        zb.writeToStream (os, nullptr);
+    }
+    ed->addFromFile (junk);
+    waitFor ([&] { return ! inst.isBusy(); }, 30);
+    std::cout << "junk archive: " << inst.getMessage() << std::endl;
+    if (inst.getPhase() != skyloom::CapturesInstaller::Phase::Failed) fail ("a junk archive was not refused");
+    shot ("setup-junk");
+
+    ed->addFromFile (outDir);
+    std::cout << "wrong folder: " << ed->setupState().message << std::endl;
+    if (ed->setupState().phase != ambience::SetupState::kFailed) fail ("a wrong folder was not refused");
+
+    if (! archive.existsAsFile()) { std::cout << "no archive to add: " << archive.getFullPathName() << std::endl; return failures; }
+    ed->addFromFile (archive);
+    const auto t0 = Time::getMillisecondCounterHiRes();
+    waitFor ([&] { return inst.getDone() >= 300; }, 300);
+    std::cout << "unpacking: " << inst.getDone() << " of " << inst.getTotal() << " after " << (Time::getMillisecondCounterHiRes() - t0) / 1000.0 << " s" << std::endl;
+    shot ("setup-unpacking");
+    click (5, 5);
+    shot ("pill-unpacking");
+    click (892, 28);
+    click (709, 414);
+    waitFor ([&] { return ! inst.isBusy(); }, 60);
+    std::cout << "after cancel: " << inst.getMessage() << ", temp left: " << (int) skyloom::CapturesInstaller::installFolder().getChildFile (".ls-unpacking").exists() << std::endl;
+    if (inst.getMessage() != "Cancelled.") fail ("cancel did not stop the unpacking");
+    if (skyloom::CapturesInstaller::installFolder().getChildFile (".ls-unpacking").exists()) fail ("cancel left the partial files");
+    shot ("setup-cancelled");
+
+    ed->addFromFile (archive);
+    const auto t1 = Time::getMillisecondCounterHiRes();
+    if (! waitFor ([&] { return ! inst.isBusy(); }, 900)) fail ("unpacking did not finish");
+    std::cout << "unpacked in " << (Time::getMillisecondCounterHiRes() - t1) / 1000.0 << " s: " << inst.getMessage() << " -> " << inst.getResult().getFullPathName() << std::endl;
+    waitFor ([&] { return proc.usingCaptures(); }, 5);
+    settle (proc, block, rate);
+    pump();
+    std::cout << "captures " << (int) shared.hasCaptures() << ", using " << (int) proc.usingCaptures() << ", " << proc.getNumPrograms() << " programs, " << proc.getPresetId() << std::endl;
+    if (! shared.hasCaptures() || ! proc.usingCaptures() || proc.getNumPrograms() != 221) fail ("the captures were not added");
+    shot ("setup-done");
+    click (814, 414);
+    if (gui.setupShown()) fail ("close did not close the setup");
+    shot ("after-import");
+
+    skyloom::SkyloomProcessor other;
+    std::cout << "a new instance: using " << (int) other.usingCaptures() << ", " << other.getNumPrograms() << " programs" << std::endl;
+    std::cout << (failures == 0 ? "import checks passed" : "import checks failed") << std::endl;
+    return failures;
+}
+
 int cmdGui (const File& outDir, double rate, int block, int theme, float shotScale)
 {
     MessageManager::getInstance();
@@ -2181,6 +2299,7 @@ int main (int argc, char* argv[])
     if (cmd == "live") return cmdLive (rate, opt ("--block", "512").getIntValue());
     if (cmd == "golden") return cmdGolden (File::getCurrentWorkingDirectory().getChildFile (opt ("--out", "build/golden.f32")), opt ("--block", "512").getIntValue());
     if (cmd == "plugin") return cmdPlugin (rate, opt ("--block", "512").getIntValue());
+    if (cmd == "import") return cmdImport (File::getCurrentWorkingDirectory().getChildFile (opt ("--out", "build/import")), File (opt ("--archive", "")), rate, opt ("--block", "512").getIntValue());
     if (cmd == "gui") return cmdGui (File::getCurrentWorkingDirectory().getChildFile (opt ("--out", "build/gui")), rate, opt ("--block", "512").getIntValue(), opt ("--theme", "0").getIntValue(), opt ("--scale", "1").getFloatValue());
 
     std::cout << "skyloom7-dev plugin [--block n] | scan | check [--timings] [--threads n] | conv [--program id] [--block n]  [--ir dir] [--rate hz]"

@@ -4,9 +4,11 @@
 #pragma once
 
 #include <juce_data_structures/juce_data_structures.h>
+#include <atomic>
 #include <mutex>
 #include "Parameters.h"
 #include "skyloom/Library.h"
+#include "CapturesInstaller.h"
 
 namespace skyloom
 {
@@ -21,7 +23,9 @@ public:
     static juce::File findCaptures (const juce::File& saved);
 
     juce::File getIRFolder (bool useCaptures) const { return useCaptures && hasCaptures() ? captures.getCapturesFolder() : irFolder; }
-    bool hasCaptures() const { return captures.usesCaptures(); }
+    bool hasCaptures() const { return capturesReady.load (std::memory_order_acquire); }
+    bool addCaptures (const juce::File& folder);
+    CapturesInstaller& getInstaller() { return installer; }
     const Library& getLibrary (bool useCaptures) const { return useCaptures && hasCaptures() ? captures : library; }
     juce::String getDefaultProgramId (bool useCaptures) const;
     juce::String getErPatternProgramId (int pattern, bool useCaptures) const;
@@ -33,6 +37,8 @@ public:
 private:
     juce::File irFolder;
     Library library, captures;
+    std::atomic<bool> capturesReady { false };
+    CapturesInstaller installer;
     std::unique_ptr<juce::PropertiesFile> settings;
     mutable std::mutex lock;
 };

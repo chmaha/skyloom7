@@ -135,12 +135,27 @@ Shared::Shared()
     if (folder != File())
     {
         captures.useCaptures (folder);
-        if (captures.usesCaptures() && SystemStats::getEnvironmentVariable ("SKYLOOM7_LS", {}).isEmpty())
+        capturesReady = captures.usesCaptures();
+        if (capturesReady && SystemStats::getEnvironmentVariable ("SKYLOOM7_LS", {}).isEmpty())
         {
             settings->setValue ("capturesFolder", folder.getFullPathName());
             settings->saveIfNeeded();
         }
     }
+}
+
+bool Shared::addCaptures (const File& folder)
+{
+    if (hasCaptures()) return true;
+    Library found;
+    found.useCaptures (folder);
+    if (! found.usesCaptures()) return false;
+    captures = std::move (found);
+    capturesReady.store (true, std::memory_order_release);
+    std::lock_guard<std::mutex> lk (lock);
+    settings->setValue ("capturesFolder", folder.getFullPathName());
+    settings->saveIfNeeded();
+    return true;
 }
 
 String Shared::getDefaultProgramId (bool useCaptures) const

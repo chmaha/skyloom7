@@ -32,7 +32,9 @@ public:
     int designHeight() const override { return expanded ? kExpandedH : kCollapsedH; }
     bool update (const GuiInput& in) override;
     void draw (Gfx& g, int width, int height) override;
-    bool wantsTimer() const override { return tipId >= 0 && ! tipOn; }
+    bool wantsTimer() const override { return (tipId >= 0 && ! tipOn) || setupOpen || setupBusy(); }
+    void openSetup() { setupOpen = true; }
+    bool setupShown() const { return setupOpen; }
     void setLookStyle (int s) override { look = s; bgKey[0] = -1; }
 #if SKYLOOM7_DEVTOOL
     void devShow (bool e, int tab) { setExpanded (e); panelTab = tab; }
@@ -117,6 +119,12 @@ private:
     float defaultOf (int k) const { return host.defaultValue (k); }
     double knobCentre (int k) const { return host.centre (k); }
     std::string tipFor (int id) const;
+    bool setupBusy() const;
+    void layoutSetup();
+    void drawSetup();
+    double wrapText (double x, double y, double width, const std::string& s, int font, Rgb c, double lineH);
+    bool setupOpen = false;
+    int setupKey = -1;
     void drawHexTip();
     int tipId = -1, tipLast = -1;
     double tipT0 = 0;

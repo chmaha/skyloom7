@@ -45,7 +45,19 @@ struct Bank
     const int* catSet;
     bool captures;     // LiquidSonics captures found: the header pill switches between them and Samplicity
     bool capturesOn;   // ... and in use
+    bool capturesOffer; // not found: the pill opens the setup that adds them
 };
+
+struct SetupState
+{
+    enum { kIdle, kChecking, kUnpacking, kDone, kFailed };
+    int phase = kIdle;
+    int done = 0, total = 0;
+    std::string message;
+    std::string found;
+};
+
+namespace SetupAction { enum { kOpenPage, kChooseArchive, kChooseFolder, kInstallFound, kCancel }; }
 
 struct MenuItem
 {
@@ -82,6 +94,8 @@ public:
     virtual bool option (int) const { return false; }
     virtual void setOption (int, bool) {}
     virtual std::string statusText() const { return {}; }
+    virtual SetupState setupState() const { return {}; }
+    virtual void setupAction (int) {}
 };
 
 struct GuiInput

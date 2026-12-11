@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0 (2026-12-11)
+
+- Adding the LiquidSonics captures from inside the plugin: until they are found, the header pill reads **+ LS CAPTURES** and opens a setup that links to the LiquidSonics download, finds the downloaded archive in Downloads (or takes it dropped on the window or chosen), checks it and unpacks it into Skyloom 7's own folder, with progress and Cancel. No need to unpack the archive yourself; an unpacked folder can still be chosen. The instance switches to the captures when they are in.
+- Opening a session keeps the library its program comes from, also when the captures are added later.
+- Corrected the LiquidSonics download link (the old direct link no longer works): it is on the LiquidSonics Knowledge Base.
+- Manual: readable numbers in the main window legend, and chapters no longer each start a new page.
+
 ## 1.2.0 (2026-12-11)
 
 - LiquidSonics captures: if the free LiquidSonics Fusion-IR sources for the Bricasti M7 are on your computer (unpacked in Downloads, Music or Documents, or pointed to with the `SKYLOOM7_LS` environment variable), Skyloom 7 finds them and plays their 221 programs, including the M7's second banks (Halls 2, Plates 2, Rooms 2, Spaces 2) and Nonlin. They are not included in the installers.

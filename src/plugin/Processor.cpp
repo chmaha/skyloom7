@@ -55,6 +55,7 @@ SkyloomProcessor::SkyloomProcessor()
         if (auto* withId = dynamic_cast<AudioProcessorParameterWithID*> (p))
             apvts.addParameterListener (withId->paramID, this);
 
+    wantCaptures = shared->hasCaptures();
     presetId = shared->getDefaultProgramId (usingCaptures());
     userPresetChange = true;
 
@@ -1279,10 +1280,10 @@ const String SkyloomProcessor::getProgramName (int index)
 void SkyloomProcessor::applyStateTree (const ValueTree& tree)
 {
     const auto id = tree.getProperty ("presetId").toString();
-    if (tree.hasProperty ("captures"))
-        wantCaptures = (bool) tree.getProperty ("captures");
-    else if (id.isNotEmpty())
-        wantCaptures = shared->getLibrary (true).find (id) != nullptr || shared->getLibrary (false).find (id) == nullptr;
+    if (id.isNotEmpty())
+        wantCaptures = id.startsWith ("LS/");
+    else
+        wantCaptures = tree.hasProperty ("captures") ? (bool) tree.getProperty ("captures") : shared->hasCaptures();
     distanceReference = (float) tree.getProperty ("distanceReference", 8.0);
     applyParameters (tree, 0, false);
     {

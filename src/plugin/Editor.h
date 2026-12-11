@@ -14,7 +14,7 @@
 
 namespace skyloom
 {
-class SkyloomEditor : public juce::AudioProcessorEditor, public ambience::GuiHost, private juce::Timer
+class SkyloomEditor : public juce::AudioProcessorEditor, public ambience::GuiHost, public juce::FileDragAndDropTarget, private juce::Timer
 {
 public:
     explicit SkyloomEditor (SkyloomProcessor&);
@@ -49,6 +49,12 @@ public:
     std::vector<std::string> choiceNames (int k) const override;
     bool option (int which) const override;
     void setOption (int which, bool on) override;
+    ambience::SetupState setupState() const override;
+    void setupAction (int action) override;
+
+    bool isInterestedInFileDrag (const juce::StringArray& files) override;
+    void filesDropped (const juce::StringArray& files, int x, int y) override;
+    void addFromFile (const juce::File& f);
 
     ambience::HexGui& getGui() { return *gui; }
     void tick() { timerCallback(); }
@@ -61,6 +67,9 @@ private:
     juce::RangedAudioParameter* at (int k) const;
     void refreshBank();
     double balance() const;
+    void startInstall (const juce::File& archive);
+    void useFolder (const juce::File& folder);
+    void captureState();
 
     SkyloomProcessor& proc;
     std::vector<std::string> names, cats;
@@ -81,6 +90,11 @@ private:
     bool lastLock = false;
     double pixScale = 1.0;
     juce::LookAndFeel_V4 menuLook;
+    std::unique_ptr<juce::FileChooser> chooser;
+    juce::File foundArchive;
+    juce::String setupMessage;
+    bool setupDone = false, installStarted = false;
+    int findTicks = 0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SkyloomEditor)
 };
