@@ -2,10 +2,6 @@
 
 ## 1.4.1 (2026-12-11)
 
-- Tidier LiquidSonics setup panel.
-
-## 1.4.0 (2026-12-11)
-
 - The LiquidSonics programs now recreate the hardware's balance of early reflections and tail.
 - Right-click the library pill to see the LiquidSonics setup again, with the folder in use.
 
