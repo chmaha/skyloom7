@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0 (2026-12-11)
+
+- LiquidSonics captures: if the free LiquidSonics Fusion-IR sources for the Bricasti M7 are on your computer (unpacked in Downloads, Music or Documents, or pointed to with the `SKYLOOM7_LS` environment variable), Skyloom 7 finds them and plays their 221 programs, including the M7's second banks (Halls 2, Plates 2, Rooms 2, Spaces 2) and Nonlin. They are not included in the installers.
+- Weave on the LiquidSonics programs moves between each program's eight real captures, early reflections and tail together, so the second banks' tails move as the hardware's do.
+- The pill in the header switches each instance between the LiquidSonics captures and Samplicity, keeping the program where both have it. The choice is saved with the session.
+- Weave now has eight versions per program (was seven).
+- Faster response on LiquidSonics programs: a change is heard from the first capture at once and the eight captures follow; no dropouts at small buffer sizes when a new response takes over.
+
 ## 1.0.0 (2026-12-09)
 
 First release.

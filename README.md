@@ -6,7 +6,7 @@
 
 **[Website](https://chmaha.github.io/skyloom7/)** · **[PDF manual](https://chmaha.github.io/skyloom7/Skyloom7-Manual.pdf)**
 
-**Weave: convolution that is never the same twice.** Plain convolution freezes one moment of a reverb. A hardware reverb never plays a program exactly the same way twice: captured again, its early reflections come out slightly different (about 4–5 % of their power over the first 160 ms) while the tail stays the same. Weave gives every program seven versions that differ in just that way and crossfades to a random one each second. Held notes gain a faint shimmer; level and tone stay put. Always on; Low CPU turns it off.
+**Weave: convolution that is never the same twice.** Plain convolution freezes one moment of a reverb. A hardware reverb never plays a program exactly the same way twice: captured again, its early reflections come out slightly different (about 4–5 % of their power over the first 160 ms) while the tail stays the same. Weave gives every program eight versions that differ in just that way and crossfades to a random one each second. Held notes gain a faint shimmer; level and tone stay put. Always on; Low CPU turns it off.
 
 Skyloom 7 plays 134 programs of real hardware-reverb captures (Samplicity's M7 impulse responses: halls, chambers, plates, rooms, spaces and ambiences, each with a true stereo and a mono-to-stereo capture) and lets you reshape them rather than only play them back:
 
@@ -18,6 +18,7 @@ Skyloom 7 plays 134 programs of real hardware-reverb captures (Samplicity's M7 i
 - **Space**: a hall model (volume, absorption) and source placement (distance, source size, mic spacing, direct-sound tone and air).
 - **Master Equaliser**: lo cut, three shelf/bell bands and hi cut on the reverb.
 - **Surround**: from quad and 5.1 up to 7.1.4 and 9.1.6. Every speaker pair gets its own decorrelated reverb, with propagation modes, crossfeed, and trim, delay and width for each speaker row. The levels panel turns into per-row input or output meters.
+- **LiquidSonics captures (optional):** if the free [LiquidSonics Fusion-IR sources for the Bricasti M7](https://downloads.liquidsonics.com/fusion-ir/sources/LiquidSonics_Bricasti_M7_Fusion-IR_Sources.7z) are unpacked in your Downloads, Music or Documents folder (or `SKYLOOM7_LS` points to them), Skyloom 7 also plays their 221 programs, including the M7's second banks and Nonlin. Each has eight captures, and Weave moves between the real captures, early reflections and tail together. The pill in the header switches between them and Samplicity. They are not included in the installers.
 - Six colour themes plus Auto, which gives each category its own colour; tooltips on every control; Low CPU and Half Rate modes.
 
 ## Download and install
