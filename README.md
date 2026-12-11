@@ -51,6 +51,7 @@ The impulse responses are not in this repository. Put the FLAC edition of Sampli
 Skyloom 7 is free software under the GNU General Public License, version 3 or later ([LICENSE](LICENSE)).
 
 - Convolution, decay rebuilding and most of the advanced DSP come from [Concert7](https://github.com/pschopen/concert7) by Philip Schopen (GPL-3.0-or-later).
+- The optional LiquidSonics Fusion-IR sources for the Bricasti M7 are not included: Skyloom 7 plays your own copy. The copyright in the captures rests with Bricasti; LiquidSonics makes them freely available, and any further distribution needs Bricasti's permission.
 - The impulse responses are Samplicity's M7 library. Samplicity's terms: the library is free, and the impulse responses may not be included in any commercial product. Skyloom 7 is free.
 - FFTConvolver and AudioFFT (HiFi-LoFi, MIT), JUCE 8, clap-juce-extensions and the CLAP SDK, stb_truetype, and the Fira Sans, Doto, Liberation Sans and League Spartan fonts. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
