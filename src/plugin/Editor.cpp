@@ -347,7 +347,6 @@ ambience::SetupState SkyloomEditor::setupState() const
     auto& shared = proc.getShared();
     s.installed = shared.hasCaptures();
     if (s.installed) s.folder = shared.getIRFolder (true).getFullPathName().toStdString();
-    s.levelsCount = shared.numLevelPrograms();
     return s;
 }
 

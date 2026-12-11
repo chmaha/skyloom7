@@ -13,8 +13,7 @@ struct Row
     signed char head, tail, master;
 };
 
-// Head, tail and master levels (dB) of the Bricasti M7 programs as LiquidSonics mixed them in the
-// Bricasti M7 Fusion-IR pack for Slate Digital VerbSuite Classics. A head at -20 dB is off.
+// Head, tail and master level (dB) of each program. A head at -20 dB is off.
 const Row kRows[] = {
     { "Ambience1/01 Large Ambience", 0, -10, 0 },
     { "Ambience1/02 Med Ambience", 0, -10, 0 },

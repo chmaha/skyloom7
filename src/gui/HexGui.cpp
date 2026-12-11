@@ -12,7 +12,7 @@ namespace ambience
 
 namespace
 {
-constexpr double kSetupX0 = 170, kSetupY0 = 24, kSetupX1 = 891, kSetupY1 = 476, kLevelsDy = 362;
+constexpr double kSetupX0 = 170, kSetupY0 = 66, kSetupX1 = 891, kSetupY1 = 446;
 }
 
 HexGui::HexGui (const Bank& b, GuiHost& h) : AmbienceGui (b, h) {}
@@ -387,7 +387,7 @@ bool HexGui::update (const GuiInput& in)
     {
         const auto st = host.setupState();
         const int key = st.phase * 100000 + st.done + (int) st.message.size() * 7 + (int) st.found.size() * 13
-                        + st.levelsCount * 31 + (st.installed ? 10000000 : 0);
+                        + (st.installed ? 10000000 : 0);
         if (key != setupKey) { setupKey = key; changed = true; }
     }
 
@@ -994,26 +994,19 @@ void HexGui::drawSetup()
         if (! st.found.empty()) text (kSetupX0 + 350, kSetupY0 + 248, "Another archive ...", fUi, hot == 952 ? th.t1 : th.ac, 1, 0);
     }
 
-    const double sy = kSetupY0 + 252;
-    if (st.phase == SetupState::kChecking) text (x, sy + 6, "Checking the archive ...", fUi, th.t1, 1, 0);
+    const double sy = kSetupY0 + 290;
+    if (st.phase == SetupState::kChecking) text (x, sy, "Checking the archive ...", fUi, th.t1, 1, 0);
     else if (st.phase == SetupState::kUnpacking)
     {
         const double f = st.total > 0 ? (double) st.done / st.total : 0;
-        roundRect (x, sy + 2, bx1, sy + 10, 4, mulc (th.pn, 1.6), 1);
-        if (f > 0) roundRect (x, sy + 2, x + std::max (8.0, (bx1 - x) * f), sy + 10, 4, th.ac, 1);
-        text (x, sy + 30, "Unpacking: " + std::to_string (st.done) + " of " + std::to_string (st.total) + " files", fUi, th.t1, 1, 0);
+        roundRect (x, sy - 4, bx1, sy + 4, 4, mulc (th.pn, 1.6), 1);
+        if (f > 0) roundRect (x, sy - 4, x + std::max (8.0, (bx1 - x) * f), sy + 4, 4, th.ac, 1);
+        text (x, sy + 24, "Unpacking: " + std::to_string (st.done) + " of " + std::to_string (st.total) + " files", fUi, th.t1, 1, 0);
     }
-    else if (st.phase == SetupState::kFailed) wrapText (x, sy + 30, bx1 - x, st.message, fUi, th.ac, 20);
-    else if (justDone) wrapText (x, sy + 6, bx1 - x, st.message + " The pill above switches between the LiquidSonics captures and Samplicity. The downloaded archive is no longer needed.", fUi, th.t1, 20);
-    else if (st.installed) text (x, sy + 6, "Click the pill above to switch between the LiquidSonics captures and Samplicity.", fUi, th.t3, 1, 0);
+    else if (st.phase == SetupState::kFailed) wrapText (x, sy, bx1 - x, st.message, fUi, th.ac, 20);
+    else if (justDone) wrapText (x, sy, bx1 - x, st.message + " The pill above switches between the LiquidSonics captures and Samplicity. The downloaded archive is no longer needed.", fUi, th.t1, 20);
+    else if (st.installed) text (x, sy, "Click the pill above to switch between the LiquidSonics captures and Samplicity.", fUi, th.t3, 1, 0);
 
-    {
-        const double ly = kSetupY0 + kLevelsDy;
-        line (x, ly - 50, bx1, ly - 50, 1, th.pe, 0.8);
-        step (ly, "3", st.levelsCount > 0, "Head and tail at LiquidSonics' own levels" + (st.levelsCount > 0 ? ": " + std::to_string (st.levelsCount) + " programs" : std::string()),
-              st.levelsCount > 0 ? "As LiquidSonics mixed them for their Bricasti M7 pack for VerbSuite Classics. Built into Skyloom 7."
-                                 : "Nothing to do: Skyloom 7 knows each program's mix from LiquidSonics' VerbSuite Classics pack.", th.t3);
-    }
 
     if (busy) drawButton (kSetupX1 - 232, kSetupY1 - 46, kSetupX1 - 132, kSetupY1 - 18, "CANCEL", false, hot == 955);
     drawButton (kSetupX1 - 122, kSetupY1 - 46, kSetupX1 - 32, kSetupY1 - 18, "CLOSE", justDone, hot == 950);

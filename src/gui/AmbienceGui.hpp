@@ -57,7 +57,6 @@ struct SetupState
     std::string found;
     bool installed = false;
     std::string folder;
-    int levelsCount = 0;
 };
 
 namespace SetupAction { enum { kOpenPage, kChooseArchive, kChooseFolder, kInstallFound, kCancel, kOpenKnowledgeBase }; }
