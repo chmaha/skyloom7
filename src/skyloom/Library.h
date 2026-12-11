@@ -4,6 +4,8 @@
 #pragma once
 
 #include <juce_core/juce_core.h>
+#include <cmath>
+#include <map>
 #include <memory>
 #include <vector>
 #include "dsp/IRDesigner.h"
@@ -32,6 +34,17 @@ struct Captures
 
     bool isValid() const { return ! heads.empty() && heads.size() == tails.size(); }
 };
+
+struct CaptureLevels
+{
+    float headDb = 0.0f, tailDb = 0.0f, masterDb = 0.0f;
+
+    static float gain (float db) { return db <= -100.0f || db == -20.0f ? 0.0f : std::pow (10.0f, db * 0.05f); }
+    float headGain() const { return gain (headDb) * gain (masterDb); }
+    float tailGain() const { return gain (tailDb) * gain (masterDb); }
+};
+
+using LevelTable = std::map<juce::String, CaptureLevels>;
 
 struct Program
 {
@@ -83,7 +96,10 @@ private:
 };
 
 std::shared_ptr<concert7::SourceIR> loadProgram (const Program& program, Routing routing, double hostRate,
-                                                 juce::String& error, bool allCaptures = true);
+                                                 juce::String& error, bool allCaptures = true,
+                                                 const CaptureLevels* levels = nullptr);
+
+juce::String levelKey (const Program& program);
 
 bool readProgramFile (const IRSource& source, std::array<std::vector<float>, 4>& channels, double& sampleRate,
                       Routing routing, juce::String& error);

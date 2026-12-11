@@ -13,6 +13,7 @@
 #include "skyloom/Library.h"
 #include "Processor.h"
 #include "Editor.h"
+#include "skyloom/BuiltinLevels.h"
 #include <random>
 #if defined (__GLIBC__)
  #include <malloc.h>
@@ -680,6 +681,136 @@ int cmdVst3 (const String& path, double rate, int block)
 
 namespace
 {
+double builtC80 (const skyloom::SkyloomProcessor& proc)
+{
+    const auto ir = proc.getCurrentIR();
+    if (ir == nullptr) return 0.0;
+    std::vector<double> x (ir->ch[0].begin(), ir->ch[0].end());
+    if (ir->hasLate())
+    {
+        if (ir->late[0].size() > x.size()) x.resize (ir->late[0].size(), 0.0);
+        for (size_t i = 0; i < ir->late[0].size(); ++i) x[i] += ir->late[0][i];
+    }
+    double peak = 0.0;
+    for (double v : x) peak = std::max (peak, std::abs (v));
+    size_t on = 0;
+    while (on < x.size() && std::abs (x[on]) < 0.05 * peak) ++on;
+    const size_t k = on + (size_t) (0.08 * ir->sampleRate);
+    double a = 0.0, b = 0.0;
+    for (size_t i = on; i < x.size(); ++i) (i < k ? a : b) += x[i] * x[i];
+    return 10.0 * std::log10 (a / std::max (b, 1e-30));
+}
+
+double sourceC80 (const concert7::SourceIR& src)
+{
+    const auto& x = src.ch[0];
+    double peak = 0.0;
+    for (float v : x) peak = std::max (peak, (double) std::abs (v));
+    size_t on = 0;
+    while (on < x.size() && std::abs (x[on]) < 0.05 * peak) ++on;
+    const size_t k = on + (size_t) (0.08 * src.sampleRate);
+    double e = 0.0, l = 0.0;
+    for (size_t i = on; i < x.size(); ++i) (i < k ? e : l) += (double) x[i] * x[i];
+    return 10.0 * std::log10 (e / std::max (l, 1e-30));
+}
+
+int cmdLevels (const File& outDir, double rate, int block)
+{
+    MessageManager::getInstance();
+    int failures = 0;
+    auto fail = [&] (const String& m) { ++failures; std::cout << "FAIL " << m << std::endl; };
+    skyloom::SkyloomProcessor proc;
+    proc.setPlayConfigDetails (2, 2, rate, block);
+    proc.prepareToPlay (rate, block);
+    auto& shared = proc.getShared();
+    if (! shared.hasCaptures()) { std::cout << "FAIL no LiquidSonics captures found" << std::endl; return 1; }
+    proc.setUseCaptures (true);
+    const auto& lib = proc.library();
+    const auto& table = skyloom::builtinLevels();
+    int matched = 0;
+    for (const auto& [key, lv] : table)
+    {
+        bool found = false;
+        for (const auto& p : lib.getPrograms()) found = found || skyloom::levelKey (p) == key;
+        if (found) ++matched;
+        else std::cout << "  no program for " << key << std::endl;
+    }
+    std::cout << table.size() << " built-in entries, " << matched << " match a program; " << shared.numLevelPrograms() << " of "
+              << lib.getPrograms().size() << " programs have levels" << std::endl;
+    if (matched != 221 || shared.numLevelPrograms() != 221) fail ("the built-in levels do not cover all 221 programs");
+
+    for (const char* id : { "LS/Halls1/01 Large Hall", "LS/Rooms1/27 Small Room", "LS/Nonlin/01 Nonlin A", "LS/Halls1/21 Vienna Hall" })
+    {
+        const auto* p = lib.find (id);
+        if (p == nullptr) { fail (String ("missing ") + id); continue; }
+        String err;
+        auto plain = skyloom::loadProgram (*p, skyloom::Routing::TrueStereo, rate, err, false);
+        auto mixed = skyloom::loadProgram (*p, skyloom::Routing::TrueStereo, rate, err, false, shared.levelsFor (*p));
+        const auto* lv = shared.levelsFor (*p);
+        const double a = sourceC80 (*plain), b = sourceC80 (*mixed);
+        std::cout << "  " << id << ": head " << lv->headDb << " tail " << lv->tailDb << " dB, C80 " << String (a, 1) << " -> " << String (b, 1) << " dB" << std::endl;
+        const double expect = lv->headDb - lv->tailDb;
+        if (expect <= -3.0 && ! (b < a - 2.0)) fail (String (id) + ": a quieter head did not lower C80");
+        if (expect >= 3.0 && ! (b > a + 2.0)) fail (String (id) + ": a quieter tail did not raise C80");
+        if (std::abs (expect) < 0.5 && std::abs (b - a) > 0.1) fail (String (id) + ": equal levels changed the sound");
+    }
+
+    const String probe = "LS/Halls1/01 Large Hall";
+    proc.setCurrentProgram (lib.indexOf (probe));
+    settle (proc, block, rate);
+    Thread::sleep (300);
+    settle (proc, block, rate);
+    String err;
+    const auto* p = lib.find (probe);
+    const double plain = sourceC80 (*skyloom::loadProgram (*p, skyloom::Routing::TrueStereo, rate, err, false));
+    const double played = builtC80 (proc);
+    std::cout << probe << " as played: C80 " << String (played, 1) << " dB (without the levels " << String (plain, 1) << " dB)" << std::endl;
+    if (! (played < plain - 3.0)) fail ("the plugin does not play the built-in levels");
+
+    std::unique_ptr<skyloom::SkyloomEditor> ed (dynamic_cast<skyloom::SkyloomEditor*> (proc.createEditor()));
+    auto& gui = ed->getGui();
+    outDir.createDirectory();
+    double clock = 100.0;
+    auto pump = [&] {
+        ambience::GuiInput in;
+        in.mouseX = 5; in.mouseY = 5; in.now = clock;
+        clock += 0.05;
+        gui.update (in);
+        ed->tick();
+    };
+    auto shot = [&] (const String& name) {
+        pump();
+        auto img = ed->createComponentSnapshot (ed->getLocalBounds(), true, 1.0f);
+        auto file = outDir.getChildFile (name + ".png");
+        file.deleteFile();
+        FileOutputStream os (file);
+        PNGImageFormat().writeImageToStream (img, os);
+        std::cout << "wrote " << file.getFullPathName() << std::endl;
+    };
+    auto press = [&] (double x, double y, bool right) {
+        ambience::GuiInput in;
+        in.mouseX = x; in.mouseY = y; in.now = clock;
+        gui.update (in);
+        clock += 0.05; in.now = clock;
+        if (right) in.right = true; else in.left = true;
+        gui.update (in);
+        in.left = in.right = false; clock += 0.05; in.now = clock;
+        gui.update (in);
+        clock += 1.0;
+        ed->tick();
+    };
+    shot ("pill-ls");
+    press (892, 28, true);
+    if (! gui.setupShown()) fail ("right-click on the pill did not open the panel");
+    if (ed->setupState().levelsCount != 221) fail ("the panel does not show the levels");
+    shot ("setup-installed");
+    press (814, 444, false);
+    if (gui.setupShown()) fail ("close did not close the panel");
+    if (! proc.usingCaptures()) fail ("right-click switched the library");
+    std::cout << (failures == 0 ? "levels checks passed" : "levels checks failed") << std::endl;
+    return failures;
+}
+
 int cmdImport (const File& outDir, const File& archive, double rate, int block)
 {
     MessageManager::getInstance();
@@ -771,7 +902,7 @@ int cmdImport (const File& outDir, const File& archive, double rate, int block)
     click (5, 5);
     shot ("pill-unpacking");
     click (892, 28);
-    click (709, 414);
+    click (709, 444);
     waitFor ([&] { return ! inst.isBusy(); }, 60);
     std::cout << "after cancel: " << inst.getMessage() << ", temp left: " << (int) skyloom::CapturesInstaller::installFolder().getChildFile (".ls-unpacking").exists() << std::endl;
     if (inst.getMessage() != "Cancelled.") fail ("cancel did not stop the unpacking");
@@ -788,7 +919,7 @@ int cmdImport (const File& outDir, const File& archive, double rate, int block)
     std::cout << "captures " << (int) shared.hasCaptures() << ", using " << (int) proc.usingCaptures() << ", " << proc.getNumPrograms() << " programs, " << proc.getPresetId() << std::endl;
     if (! shared.hasCaptures() || ! proc.usingCaptures() || proc.getNumPrograms() != 221) fail ("the captures were not added");
     shot ("setup-done");
-    click (814, 414);
+    click (814, 444);
     if (gui.setupShown()) fail ("close did not close the setup");
     shot ("after-import");
 
@@ -2299,6 +2430,8 @@ int main (int argc, char* argv[])
     if (cmd == "live") return cmdLive (rate, opt ("--block", "512").getIntValue());
     if (cmd == "golden") return cmdGolden (File::getCurrentWorkingDirectory().getChildFile (opt ("--out", "build/golden.f32")), opt ("--block", "512").getIntValue());
     if (cmd == "plugin") return cmdPlugin (rate, opt ("--block", "512").getIntValue());
+    if (cmd == "levels") return cmdLevels (File::getCurrentWorkingDirectory().getChildFile (opt ("--out", "build/levels")), rate,
+                                           opt ("--block", "512").getIntValue());
     if (cmd == "import") return cmdImport (File::getCurrentWorkingDirectory().getChildFile (opt ("--out", "build/import")), File (opt ("--archive", "")), rate, opt ("--block", "512").getIntValue());
     if (cmd == "gui") return cmdGui (File::getCurrentWorkingDirectory().getChildFile (opt ("--out", "build/gui")), rate, opt ("--block", "512").getIntValue(), opt ("--theme", "0").getIntValue(), opt ("--scale", "1").getFloatValue());
 

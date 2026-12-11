@@ -185,7 +185,17 @@ void SkyloomEditor::feed (const MouseEvent& e, bool left, double wheel)
     in.wheel = 0;
 }
 
-void SkyloomEditor::mouseDown (const MouseEvent& e) { if (e.mods.isLeftButtonDown()) feed (e, true, 0); }
+void SkyloomEditor::mouseDown (const MouseEvent& e)
+{
+    if (e.mods.isPopupMenu())
+    {
+        in.right = true;
+        feed (e, false, 0);
+        in.right = false;
+        return;
+    }
+    if (e.mods.isLeftButtonDown()) feed (e, true, 0);
+}
 void SkyloomEditor::mouseUp (const MouseEvent& e) { feed (e, false, 0); }
 void SkyloomEditor::mouseDrag (const MouseEvent& e) { feed (e, e.mods.isLeftButtonDown(), 0); }
 void SkyloomEditor::mouseMove (const MouseEvent& e) { feed (e, false, 0); }
@@ -334,6 +344,10 @@ ambience::SetupState SkyloomEditor::setupState() const
         s.message = setupMessage.toStdString();
     }
     if (foundArchive != File()) s.found = foundArchive.getFileName().toStdString();
+    auto& shared = proc.getShared();
+    s.installed = shared.hasCaptures();
+    if (s.installed) s.folder = shared.getIRFolder (true).getFullPathName().toStdString();
+    s.levelsCount = shared.numLevelPrograms();
     return s;
 }
 

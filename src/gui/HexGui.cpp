@@ -12,7 +12,7 @@ namespace ambience
 
 namespace
 {
-constexpr double kSetupX0 = 170, kSetupY0 = 66, kSetupX1 = 891, kSetupY1 = 446;
+constexpr double kSetupX0 = 170, kSetupY0 = 24, kSetupX1 = 891, kSetupY1 = 476, kLevelsDy = 362;
 }
 
 HexGui::HexGui (const Bank& b, GuiHost& h) : AmbienceGui (b, h) {}
@@ -386,7 +386,8 @@ bool HexGui::update (const GuiInput& in)
     if (setupOpen || setupBusy())
     {
         const auto st = host.setupState();
-        const int key = st.phase * 100000 + st.done + (int) st.message.size() * 7 + (int) st.found.size() * 13;
+        const int key = st.phase * 100000 + st.done + (int) st.message.size() * 7 + (int) st.found.size() * 13
+                        + st.levelsCount * 31 + (st.installed ? 10000000 : 0);
         if (key != setupKey) { setupKey = key; changed = true; }
     }
 
@@ -431,6 +432,12 @@ bool HexGui::update (const GuiInput& in)
         const bool show = tipId >= 0 && ! md && ! menuUp && now - tipT0 >= 0.6 && ! tipFor (tipId).empty();
         if (show != tipOn) changed = true;
         tipOn = show;
+    }
+
+    if (in.right && ! setupOpen && hot == 901 && bank.captures)
+    {
+        setupOpen = true;
+        return true;
     }
 
     if (press)
@@ -892,8 +899,8 @@ std::string HexGui::tipFor (int id) const
         case 900: return "Colour theme";
         case 901: return ! bank.captures ? (setupBusy() ? "Unpacking the LiquidSonics captures"
                                                         : "Add the free LiquidSonics captures of the Bricasti M7: 221 more programs")
-                       : bank.capturesOn ? "LiquidSonics captures: eight per program, Weave moves between them. Click for Samplicity"
-                                         : "Samplicity impulse responses. Click for the LiquidSonics captures";
+                       : bank.capturesOn ? "LiquidSonics captures: eight per program, Weave moves between them. Click for Samplicity, right-click for details"
+                                         : "Samplicity impulse responses. Click for the LiquidSonics captures, right-click for details";
         case 920: return lock ? "Mix locked: program changes keep Mix, Level, Width and Output" : "Lock Mix: keep Mix, Level, Width and Output when changing program";
         default: return "";
     }
@@ -911,13 +918,14 @@ void HexGui::layoutSetup()
 {
     const auto st = host.setupState();
     const bool busy = st.phase == SetupState::kChecking || st.phase == SetupState::kUnpacking;
-    const double bx1 = kSetupX1 - 32, bx0 = bx1 - 160;
+    const bool done = st.phase == SetupState::kDone || st.installed;
+    const double bx1 = kSetupX1 - 32, bx0 = bx1 - 160, tx = kSetupX0 + 72;
     hits.push_back ({ bx0, kSetupY0 + 112, bx1, kSetupY0 + 140, 951 });
-    hits.push_back ({ kSetupX0 + 72, kSetupY0 + 130, kSetupX0 + 420, kSetupY0 + 146, 956 });
-    if (! busy && st.phase != SetupState::kDone)
+    hits.push_back ({ tx, kSetupY0 + 130, kSetupX0 + 420, kSetupY0 + 146, 956 });
+    if (! busy && ! done)
     {
         hits.push_back ({ bx0, kSetupY0 + 182, bx1, kSetupY0 + 210, st.found.empty() ? 952 : 953 });
-        hits.push_back ({ kSetupX0 + 72, kSetupY0 + 238, kSetupX0 + 330, kSetupY0 + 258, 954 });
+        hits.push_back ({ tx, kSetupY0 + 238, kSetupX0 + 330, kSetupY0 + 258, 954 });
         if (! st.found.empty()) hits.push_back ({ kSetupX0 + 350, kSetupY0 + 238, kSetupX0 + 560, kSetupY0 + 258, 952 });
     }
     if (busy) hits.push_back ({ kSetupX1 - 232, kSetupY1 - 46, kSetupX1 - 132, kSetupY1 - 18, 955 });
@@ -950,7 +958,8 @@ void HexGui::drawSetup()
 {
     const auto st = host.setupState();
     const bool busy = st.phase == SetupState::kChecking || st.phase == SetupState::kUnpacking;
-    const bool done = st.phase == SetupState::kDone;
+    const bool justDone = st.phase == SetupState::kDone;
+    const bool done = justDone || st.installed;
     fillRect (0, 0, kW, designHeight(), { 0, 0, 0 }, 0.55);
     roundRect (kSetupX0 - 1, kSetupY0 - 1, kSetupX1 + 1, kSetupY1 + 1, 11, th.pe, 1);
     roundRect (kSetupX0, kSetupY0, kSetupX1, kSetupY1, 10, mulc (th.pn, 1.05), 1);
@@ -959,23 +968,25 @@ void HexGui::drawSetup()
     text (x, kSetupY0 + 60, "Free captures of the Bricasti M7: 221 programs in the M7's own banks, eight captures each.", fUi, th.t1, 1, 0);
     text (x, kSetupY0 + 82, "Weave moves between each program's eight captures. They are not included with Skyloom 7.", fUi, th.t3, 1, 0);
 
-    auto step = [&] (double y, int n, bool ticked, const std::string& title, const std::string& sub, bool link = false) {
+    auto step = [&] (double y, const std::string& n, bool ticked, const std::string& title, const std::string& sub, Rgb subColour) {
         disc (x + 12, y, 12, ticked ? th.ac : mulc (th.pn, 1.6), ticked ? th.ac : mulc (th.pn, 1.6), 1);
         if (ticked)
         {
             line (x + 6.5, y + 0.5, x + 10.5, y + 4.5, 2, th.dk, 1);
             line (x + 10.5, y + 4.5, x + 17.5, y - 4, 2, th.dk, 1);
         }
-        else text (x + 12, y, std::to_string (n), fSmall, th.t1, 1, 1);
+        else text (x + 12, y, n, fSmall, th.t1, 1, 1);
         text (tx, y - 9, title, fValue, th.t1, 1, 0);
-        text (tx, y + 12, sub, fSmall, link ? (hot == 956 ? th.t1 : th.ac) : th.t3, 1, 0);
+        text (tx, y + 12, sub, fSmall, subColour, 1, 0);
     };
-    step (kSetupY0 + 126, 1, done, "Download the archive from LiquidSonics (7z, about 2.6 GB)",
-          "Link not working? Open the LiquidSonics Knowledge Base page instead.", true);
+    auto clip = [] (const std::string& s, size_t n) { return s.size() <= n ? s : "..." + s.substr (s.size() - n + 3); };
+    step (kSetupY0 + 126, "1", done, "Download the archive from LiquidSonics (7z, about 2.6 GB)",
+          "Link not working? Open the LiquidSonics Knowledge Base page instead.", hot == 956 ? th.t1 : th.ac);
     drawButton (bx0, kSetupY0 + 112, bx1, kSetupY0 + 140, "DOWNLOAD", false, hot == 951);
 
-    step (kSetupY0 + 196, 2, done, "No need to unpack it: Skyloom 7 does that",
-          done ? "Unpacked into Skyloom 7's own folder." : st.found.empty() ? "Drop the archive on this window, or choose it." : "Found: " + st.found);
+    step (kSetupY0 + 196, "2", done, "No need to unpack it: Skyloom 7 does that",
+          st.installed && ! justDone ? "In use: " + clip (st.folder, 80)
+          : justDone ? "Unpacked into Skyloom 7's own folder." : st.found.empty() ? "Drop the archive on this window, or choose it." : "Found: " + st.found, th.t3);
     if (! busy && ! done)
     {
         drawButton (bx0, kSetupY0 + 182, bx1, kSetupY0 + 210, st.found.empty() ? "CHOOSE ARCHIVE" : "ADD IT", ! st.found.empty(), hot == 952 || hot == 953);
@@ -983,20 +994,29 @@ void HexGui::drawSetup()
         if (! st.found.empty()) text (kSetupX0 + 350, kSetupY0 + 248, "Another archive ...", fUi, hot == 952 ? th.t1 : th.ac, 1, 0);
     }
 
-    const double sy = kSetupY0 + 290;
-    if (st.phase == SetupState::kChecking) text (x, sy, "Checking the archive ...", fUi, th.t1, 1, 0);
+    const double sy = kSetupY0 + 252;
+    if (st.phase == SetupState::kChecking) text (x, sy + 6, "Checking the archive ...", fUi, th.t1, 1, 0);
     else if (st.phase == SetupState::kUnpacking)
     {
         const double f = st.total > 0 ? (double) st.done / st.total : 0;
-        roundRect (x, sy - 4, bx1, sy + 4, 4, mulc (th.pn, 1.6), 1);
-        if (f > 0) roundRect (x, sy - 4, x + std::max (8.0, (bx1 - x) * f), sy + 4, 4, th.ac, 1);
-        text (x, sy + 24, "Unpacking: " + std::to_string (st.done) + " of " + std::to_string (st.total) + " files", fUi, th.t1, 1, 0);
+        roundRect (x, sy + 2, bx1, sy + 10, 4, mulc (th.pn, 1.6), 1);
+        if (f > 0) roundRect (x, sy + 2, x + std::max (8.0, (bx1 - x) * f), sy + 10, 4, th.ac, 1);
+        text (x, sy + 30, "Unpacking: " + std::to_string (st.done) + " of " + std::to_string (st.total) + " files", fUi, th.t1, 1, 0);
     }
-    else if (st.phase == SetupState::kFailed) wrapText (x, sy, bx1 - x, st.message, fUi, th.ac, 20);
-    else if (done) wrapText (x, sy, bx1 - x, st.message + " The pill above switches between the LiquidSonics captures and Samplicity. The downloaded archive is no longer needed.", fUi, th.t1, 20);
+    else if (st.phase == SetupState::kFailed) wrapText (x, sy + 30, bx1 - x, st.message, fUi, th.ac, 20);
+    else if (justDone) wrapText (x, sy + 6, bx1 - x, st.message + " The pill above switches between the LiquidSonics captures and Samplicity. The downloaded archive is no longer needed.", fUi, th.t1, 20);
+    else if (st.installed) text (x, sy + 6, "Click the pill above to switch between the LiquidSonics captures and Samplicity.", fUi, th.t3, 1, 0);
+
+    {
+        const double ly = kSetupY0 + kLevelsDy;
+        line (x, ly - 50, bx1, ly - 50, 1, th.pe, 0.8);
+        step (ly, "3", st.levelsCount > 0, "Head and tail at LiquidSonics' own levels" + (st.levelsCount > 0 ? ": " + std::to_string (st.levelsCount) + " programs" : std::string()),
+              st.levelsCount > 0 ? "As LiquidSonics mixed them for their Bricasti M7 pack for VerbSuite Classics. Built into Skyloom 7."
+                                 : "Nothing to do: Skyloom 7 knows each program's mix from LiquidSonics' VerbSuite Classics pack.", th.t3);
+    }
 
     if (busy) drawButton (kSetupX1 - 232, kSetupY1 - 46, kSetupX1 - 132, kSetupY1 - 18, "CANCEL", false, hot == 955);
-    drawButton (kSetupX1 - 122, kSetupY1 - 46, kSetupX1 - 32, kSetupY1 - 18, "CLOSE", done, hot == 950);
+    drawButton (kSetupX1 - 122, kSetupY1 - 46, kSetupX1 - 32, kSetupY1 - 18, "CLOSE", justDone, hot == 950);
 }
 
 void HexGui::drawHexTip()

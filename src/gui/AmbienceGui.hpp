@@ -55,6 +55,9 @@ struct SetupState
     int done = 0, total = 0;
     std::string message;
     std::string found;
+    bool installed = false;
+    std::string folder;
+    int levelsCount = 0;
 };
 
 namespace SetupAction { enum { kOpenPage, kChooseArchive, kChooseFolder, kInstallFound, kCancel, kOpenKnowledgeBase }; }
@@ -102,6 +105,7 @@ struct GuiInput
 {
     double mouseX = -1000, mouseY = -1000;
     bool left = false;
+    bool right = false;
     bool ctrl = false;
     double wheel = 0;
     double now = 0;

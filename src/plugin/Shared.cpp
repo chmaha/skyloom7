@@ -2,6 +2,7 @@
 // Copyright (C) 2026 chmaha, GPL-3.0-or-later
 
 #include "Shared.h"
+#include "skyloom/BuiltinLevels.h"
 
 using namespace juce;
 
@@ -129,6 +130,7 @@ File Shared::findCaptures (const File& saved)
 
 Shared::Shared()
 {
+    levelsOn = ! SystemStats::getEnvironmentVariable ("SKYLOOM7_LEVELS", {}).equalsIgnoreCase ("off");
     irFolder = loadLibrary (library);
     settings = std::make_unique<PropertiesFile> (settingsOptions());
     const auto folder = findCaptures (File (settings->getValue ("capturesFolder")));
@@ -156,6 +158,23 @@ bool Shared::addCaptures (const File& folder)
     settings->setValue ("capturesFolder", folder.getFullPathName());
     settings->saveIfNeeded();
     return true;
+}
+
+const CaptureLevels* Shared::levelsFor (const Program& program) const
+{
+    if (! levelsOn || ! program.hasCaptures()) return nullptr;
+    const auto& table = builtinLevels();
+    const auto it = table.find (levelKey (program));
+    return it == table.end() ? nullptr : &it->second;
+}
+
+int Shared::numLevelPrograms() const
+{
+    if (! hasCaptures()) return 0;
+    int n = 0;
+    for (const auto& p : captures.getPrograms())
+        if (levelsFor (p) != nullptr) ++n;
+    return n;
 }
 
 String Shared::getDefaultProgramId (bool useCaptures) const

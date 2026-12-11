@@ -907,6 +907,7 @@ void SkyloomProcessor::buildNow()
     }
     const auto* program = lib.find (id);
     const auto route = routing();
+    const auto* levels = ls ? shared->levelsFor (*program) : nullptr;
     const String sourceId = id + (route == Routing::MonoToStereo ? " ms" : "");
 
     auto dp = readDesignParams();
@@ -930,7 +931,7 @@ void SkyloomProcessor::buildNow()
         {
             setStatusMessage ("Loading...", true);
             String error;
-            loaded = loadProgram (*program, route, sr, error, ! quick);
+            loaded = loadProgram (*program, route, sr, error, ! quick, levels);
             if (loaded == nullptr)
             {
                 setStatusMessage (error, false);
@@ -962,7 +963,7 @@ void SkyloomProcessor::buildNow()
     {
         String error;
         if (const auto* p = lib.find (patternProgram))
-            patternSource = loadProgram (*p, route, sr, error, false);
+            patternSource = loadProgram (*p, route, sr, error, false, ls ? shared->levelsFor (*p) : nullptr);
     }
 
     const bool presetChanged = userPresetChange.exchange (false);

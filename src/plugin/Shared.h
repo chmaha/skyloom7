@@ -26,6 +26,8 @@ public:
     bool hasCaptures() const { return capturesReady.load (std::memory_order_acquire); }
     bool addCaptures (const juce::File& folder);
     CapturesInstaller& getInstaller() { return installer; }
+    const CaptureLevels* levelsFor (const Program& program) const;
+    int numLevelPrograms() const;
     const Library& getLibrary (bool useCaptures) const { return useCaptures && hasCaptures() ? captures : library; }
     juce::String getDefaultProgramId (bool useCaptures) const;
     juce::String getErPatternProgramId (int pattern, bool useCaptures) const;
@@ -38,6 +40,7 @@ private:
     juce::File irFolder;
     Library library, captures;
     std::atomic<bool> capturesReady { false };
+    bool levelsOn = true;
     CapturesInstaller installer;
     std::unique_ptr<juce::PropertiesFile> settings;
     mutable std::mutex lock;

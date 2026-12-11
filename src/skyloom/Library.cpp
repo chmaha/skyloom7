@@ -336,7 +336,7 @@ bool readCapture (const File& f, Channels& ch, double& sampleRate, Routing routi
 }
 
 std::shared_ptr<concert7::SourceIR> loadCaptures (const Program& program, Routing routing, double hostRate, String& error,
-                                                  bool all)
+                                                  bool all, const CaptureLevels* levels)
 {
     const auto& c = program.captures;
     const size_t takes = all ? c.heads.size() : 1;
@@ -375,6 +375,13 @@ std::shared_ptr<concert7::SourceIR> loadCaptures (const Program& program, Routin
         error = "Different sample rates in " + program.name;
         return nullptr;
     }
+    if (levels != nullptr)
+    {
+        auto scale = [] (Channels& ch, float g) { for (auto& c : ch) for (auto& v : c) v *= g; };
+        const float hg = levels->headGain(), tg = levels->tailGain();
+        for (auto& r : h) if (r.ok) scale (r.ch, hg);
+        for (auto& r : t) if (r.ok) scale (r.ch, tg);
+    }
     auto src = concert7::makeSourceIR (std::move (h[0].ch), std::move (t[0].ch), {}, true, sr, hostRate, program.name);
     src->presetId = program.id + (routing == Routing::MonoToStereo ? String (" ms") : String());
     std::vector<Channels> early, late;
@@ -403,11 +410,16 @@ std::shared_ptr<concert7::SourceIR> loadCaptures (const Program& program, Routin
 }
 }
 
+String levelKey (const Program& program)
+{
+    return program.captures.bank + "/" + program.captures.folder.getFileName();
+}
+
 std::shared_ptr<concert7::SourceIR> loadProgram (const Program& program, Routing routing, double hostRate, String& error,
-                                                 bool allCaptures)
+                                                 bool allCaptures, const CaptureLevels* levels)
 {
     if (program.hasCaptures())
-        return loadCaptures (program, routing, hostRate, error, allCaptures);
+        return loadCaptures (program, routing, hostRate, error, allCaptures, levels);
 
     const auto& file = routing == Routing::TrueStereo ? program.trueStereo : program.monoToStereo;
     if (! file.isValid())
