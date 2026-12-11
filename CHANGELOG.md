@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1 (2026-12-11)
+
+- The LiquidSonics setup's **Download** button starts the archive download directly (after a short check on the LiquidSonics site); the line under it opens the LiquidSonics Knowledge Base page as a fallback. The README, website and manual give the same direct link.
+
 ## 1.3.0 (2026-12-11)
 
 - Adding the LiquidSonics captures from inside the plugin: until they are found, the header pill reads **+ LS CAPTURES** and opens a setup that links to the LiquidSonics download, finds the downloaded archive in Downloads (or takes it dropped on the window or chosen), checks it and unpacks it into Skyloom 7's own folder, with progress and Cancel. No need to unpack the archive yourself; an unpacked folder can still be chosen. The instance switches to the captures when they are in.

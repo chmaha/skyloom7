@@ -57,7 +57,7 @@ struct SetupState
     std::string found;
 };
 
-namespace SetupAction { enum { kOpenPage, kChooseArchive, kChooseFolder, kInstallFound, kCancel }; }
+namespace SetupAction { enum { kOpenPage, kChooseArchive, kChooseFolder, kInstallFound, kCancel, kOpenKnowledgeBase }; }
 
 struct MenuItem
 {

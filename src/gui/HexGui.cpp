@@ -445,6 +445,7 @@ bool HexGui::update (const GuiInput& in)
             else if (hot == 953) host.setupAction (SetupAction::kInstallFound);
             else if (hot == 954) host.setupAction (SetupAction::kChooseFolder);
             else if (hot == 955) host.setupAction (SetupAction::kCancel);
+            else if (hot == 956) host.setupAction (SetupAction::kOpenKnowledgeBase);
             else if (! (mx >= kSetupX0 && mx < kSetupX1 && my >= kSetupY0 && my < kSetupY1)) setupOpen = false;
             return true;
         }
@@ -912,6 +913,7 @@ void HexGui::layoutSetup()
     const bool busy = st.phase == SetupState::kChecking || st.phase == SetupState::kUnpacking;
     const double bx1 = kSetupX1 - 32, bx0 = bx1 - 160;
     hits.push_back ({ bx0, kSetupY0 + 112, bx1, kSetupY0 + 140, 951 });
+    hits.push_back ({ kSetupX0 + 72, kSetupY0 + 130, kSetupX0 + 420, kSetupY0 + 146, 956 });
     if (! busy && st.phase != SetupState::kDone)
     {
         hits.push_back ({ bx0, kSetupY0 + 182, bx1, kSetupY0 + 210, st.found.empty() ? 952 : 953 });
@@ -957,7 +959,7 @@ void HexGui::drawSetup()
     text (x, kSetupY0 + 60, "Free captures of the Bricasti M7: 221 programs in the M7's own banks, eight captures each.", fUi, th.t1, 1, 0);
     text (x, kSetupY0 + 82, "Weave moves between each program's eight captures. They are not included with Skyloom 7.", fUi, th.t3, 1, 0);
 
-    auto step = [&] (double y, int n, bool ticked, const std::string& title, const std::string& sub) {
+    auto step = [&] (double y, int n, bool ticked, const std::string& title, const std::string& sub, bool link = false) {
         disc (x + 12, y, 12, ticked ? th.ac : mulc (th.pn, 1.6), ticked ? th.ac : mulc (th.pn, 1.6), 1);
         if (ticked)
         {
@@ -966,11 +968,11 @@ void HexGui::drawSetup()
         }
         else text (x + 12, y, std::to_string (n), fSmall, th.t1, 1, 1);
         text (tx, y - 9, title, fValue, th.t1, 1, 0);
-        text (tx, y + 12, sub, fSmall, th.t3, 1, 0);
+        text (tx, y + 12, sub, fSmall, link ? (hot == 956 ? th.t1 : th.ac) : th.t3, 1, 0);
     };
     step (kSetupY0 + 126, 1, done, "Download the archive from LiquidSonics (7z, about 2.6 GB)",
-          "On their Knowledge Base page, under \"Can I use the Bricasti M7 captures for free ...?\"");
-    drawButton (bx0, kSetupY0 + 112, bx1, kSetupY0 + 140, "OPEN PAGE", false, hot == 951);
+          "Link not working? Open the LiquidSonics Knowledge Base page instead.", true);
+    drawButton (bx0, kSetupY0 + 112, bx1, kSetupY0 + 140, "DOWNLOAD", false, hot == 951);
 
     step (kSetupY0 + 196, 2, done, "No need to unpack it: Skyloom 7 does that",
           done ? "Unpacked into Skyloom 7's own folder." : st.found.empty() ? "Drop the archive on this window, or choose it." : "Found: " + st.found);

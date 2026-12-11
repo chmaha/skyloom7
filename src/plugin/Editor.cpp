@@ -340,7 +340,9 @@ ambience::SetupState SkyloomEditor::setupState() const
 void SkyloomEditor::setupAction (int action)
 {
     namespace A = ambience::SetupAction;
-    if (action == A::kOpenPage) URL ("https://www.liquidsonics.com/knowledge-base/").launchInDefaultBrowser();
+    if (action == A::kOpenPage)
+        URL ("https://www.liquidsonics.com/dl/serve.php?link=https://us-east-1.linodeobjects.com/liquidsonics/fusion-ir/sources/LiquidSonics_Bricasti_M7_Fusion-IR_Sources.7z").launchInDefaultBrowser();
+    else if (action == A::kOpenKnowledgeBase) URL ("https://www.liquidsonics.com/knowledge-base/").launchInDefaultBrowser();
     else if (action == A::kInstallFound) startInstall (foundArchive);
     else if (action == A::kCancel) proc.getShared().getInstaller().cancel();
     else if (action == A::kChooseArchive || action == A::kChooseFolder)
