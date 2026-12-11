@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.4.0 (unreleased)
+## 1.4.0 (2026-12-11)
 
 - The LiquidSonics programs now play their early reflections and tail at the levels LiquidSonics chose for each program (from their free Bricasti M7 pack for VerbSuite Classics), instead of both at full level. Many halls had early reflections up to 15 dB too loud, and some rooms and spaces a tail up to 12 dB too loud; three programs (Nonlin A, Long Vox Space, Ice Beads) have no separate early reflections. The levels are built in.
 - Right-click the library pill to see the LiquidSonics setup again, with the folder in use.
