@@ -1860,6 +1860,18 @@ int cmdCaptures (const File& root, const StringArray& ids)
             auto src = skyloom::loadProgram (*p, routing, sr, err);
             const double load = std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count();
             if (src == nullptr) { std::cout << err << std::endl; ++failures; continue; }
+            {
+                String e2;
+                auto t1 = std::chrono::steady_clock::now();
+                skyloom::loadProgram (*p, routing, sr, e2, false);
+                std::cout << "  capture 1 only: load " << String (std::chrono::duration<double> (std::chrono::steady_clock::now() - t1).count(), 3) << " s" << std::endl;
+                std::array<std::vector<float>, 4> raw;
+                double fileRate = 0.0;
+                t1 = std::chrono::steady_clock::now();
+                skyloom::readProgramFile ({ p->captures.heads[0], nullptr, 0, "h" }, raw, fileRate, Routing::TrueStereo, e2);
+                skyloom::readProgramFile ({ p->captures.tails[0], nullptr, 0, "t" }, raw, fileRate, Routing::TrueStereo, e2);
+                std::cout << "    of which decoding the two files " << String (std::chrono::duration<double> (std::chrono::steady_clock::now() - t1).count(), 3) << " s" << std::endl;
+            }
             std::cout << id << (routing == Routing::MonoToStereo ? " (mono to stereo)" : "") << ": " << 1 + src->lateTakes.size()
                       << " captures, " << String (src->length() / sr, 2) << " s, RT " << String (src->nativeRT, 2) << " s, load "
                       << String (load, 2) << " s" << std::endl;
@@ -1982,6 +1994,133 @@ int cmdCaptures (const File& root, const StringArray& ids)
     return failures == 0 ? 0 : 1;
 }
 
+int cmdHandover (const File& root, const String& id)
+{
+    using namespace weavecheck;
+    const double sr = 48000.0;
+    const int block = 512;
+    Library lib;
+    if (id.startsWith ("LS/")) lib.useCaptures (root != File() ? root : skyloom::Shared::findCaptures ({}));
+    else lib.scan (File::getCurrentWorkingDirectory().getChildFile ("resources/ir"));
+    const auto* p = lib.find (id);
+    if (p == nullptr) { std::cout << "no program " << id << std::endl; return 1; }
+    String err;
+    auto src = skyloom::loadProgram (*p, Routing::TrueStereo, sr, err);
+    if (src == nullptr) { std::cout << err << std::endl; return 1; }
+    auto secs = [] (auto t0) { return std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count(); };
+    for (bool weave : { false, true })
+    {
+        DesignParams d;
+        d.decay = 2.0f * src->nativeRT;
+        d.strandCount = weave ? WeaveClock::kTails - 1 : 0;
+        auto t0 = std::chrono::steady_clock::now();
+        std::shared_ptr<const BuiltIR> ir = designIR (*src, nullptr, d);
+        const double tDesign = secs (t0);
+
+        TrueStereoConvolver c;
+        t0 = std::chrono::steady_clock::now();
+        c.load (ir, 256, 8192);
+        const double tLoad = secs (t0);
+
+        ConvolutionEngine eng;
+        eng.prepare (sr, block);
+        std::mt19937 rng (3);
+        std::normal_distribution<float> g;
+        std::vector<float> l ((size_t) block), r ((size_t) block), ol ((size_t) block), orr ((size_t) block);
+        eng.loadIR (ir, {});
+        for (int i = 0; i < (int) (9.0 * sr) / block; ++i)
+        {
+            for (int k = 0; k < block; ++k) { l[(size_t) k] = 0.1f * g (rng); r[(size_t) k] = 0.1f * g (rng); }
+            eng.process (l.data(), r.data(), ol.data(), orr.data(), block, true);
+        }
+        d.decay = 1.5f * src->nativeRT;
+        auto ir2 = designIR (*src, nullptr, d);
+        t0 = std::chrono::steady_clock::now();
+        eng.loadIR (ir2, {});
+        const double tHandover = secs (t0);
+        std::cout << id << (weave ? " with Weave" : " static") << ": " << ir->chStrands.size() + ir->lateStrands.size() << " strands, "
+                  << String (ir->length() / sr, 2) << " s; design " << String (tDesign, 3) << " s, convolver load " << String (tLoad, 3)
+                  << " s, loadIR with 3 s warm-up " << String (tHandover, 3) << " s" << std::endl;
+    }
+    return 0;
+}
+
+int cmdLive (double rate, int block)
+{
+    MessageManager::getInstance();
+    auto start = std::chrono::steady_clock::now();
+    auto now = [&] { return std::chrono::duration<double> (std::chrono::steady_clock::now() - start).count(); };
+    skyloom::SkyloomProcessor proc;
+    proc.setPlayConfigDetails (2, 2, rate, block);
+    proc.prepareToPlay (rate, block);
+    AudioBuffer<float> buf (2, block);
+    MidiBuffer midi;
+    std::mt19937 rng (5);
+    std::normal_distribution<float> g;
+    const double blockSec = block / rate;
+    int64 blocks = 0, late = 0;
+    double busy = 0.0, worstBlock = 0.0, clockStart = now();
+    auto tick = [&] {
+        for (int c = 0; c < 2; ++c)
+            for (int i = 0; i < block; ++i) buf.setSample (c, i, 0.05f * g (rng));
+        const auto p0 = std::chrono::steady_clock::now();
+        proc.processBlock (buf, midi);
+        const double took = std::chrono::duration<double> (std::chrono::steady_clock::now() - p0).count();
+        busy += took;
+        worstBlock = std::max (worstBlock, took);
+        if (took > blockSec) ++late;
+        ++blocks;
+        std::this_thread::sleep_until (start + std::chrono::duration<double> (clockStart + blocks * blockSec));
+    };
+    auto waitFor = [&] (std::function<bool (const BuiltIR&)> ok, double from) {
+        while (now() - from < 30.0)
+        {
+            tick();
+            if (auto ir = proc.getCurrentIR(); ir != nullptr && ok (*ir)) return now() - from;
+        }
+        return -1.0;
+    };
+    auto woven = [] (const BuiltIR& ir) { return ! ir.chStrands.empty(); };
+    const double tFirst = waitFor ([] (const BuiltIR&) { return true; }, 0.0);
+    const double tWoven = waitFor (woven, 0.0);
+    std::cout << proc.getStatus().category << " " << proc.getStatus().presetName << ": open to first sound " << String (tFirst, 3)
+              << " s, to Weave " << String (tWoven, 3) << " s" << std::endl;
+    for (int i = 0; i < (int) (2.0 / blockSec); ++i) tick();
+    for (float target : { 4.0f, 6.0f, 3.0f })
+    {
+        const double t0 = now();
+        setParam (proc, ParamID::decay, target);
+        auto at = [target] (const BuiltIR& ir) { return std::abs (ir.targetRT - target) < 0.01f; };
+        const double a = waitFor (at, t0);
+        const double b = waitFor ([&] (const BuiltIR& ir) { return at (ir) && woven (ir); }, t0);
+        std::cout << "decay -> " << target << " s: heard after " << String (a, 3) << " s, with Weave after " << String (b, 3) << " s" << std::endl;
+        for (int i = 0; i < (int) (2.0 / blockSec); ++i) tick();
+    }
+    {
+        float v = 2.0f;
+        double worstLag = 0.0;
+        for (int k = 0; k < 30; ++k)
+        {
+            v += 0.1f;
+            setParam (proc, ParamID::decay, v);
+            const double t0 = now();
+            for (int i = 0; i < (int) (0.033 / blockSec) + 1; ++i) tick();
+            ignoreUnused (t0);
+        }
+        const double dragEnd = now();
+        auto at = [v] (const BuiltIR& ir) { return std::abs (ir.targetRT - v) < 0.01f; };
+        const double a = waitFor (at, dragEnd);
+        const double b = waitFor ([&] (const BuiltIR& ir) { return at (ir) && woven (ir); }, dragEnd);
+        ignoreUnused (worstLag);
+        std::cout << "1 s drag to " << v << " s: final value heard " << String (a, 3) << " s after the drag ended, with Weave "
+                  << String (b, 3) << " s" << std::endl;
+    }
+    std::cout << "audio thread: " << String (100.0 * busy / (blocks * blockSec), 1) << " % of real time on average, worst block "
+              << String (1000.0 * worstBlock, 2) << " ms (budget " << String (1000.0 * blockSec, 2) << " ms), " << late << " of "
+              << blocks << " blocks over budget" << std::endl;
+    return 0;
+}
+
 int main (int argc, char* argv[])
 {
     ScopedJuceInitialiser_GUI juce;
@@ -2012,6 +2151,8 @@ int main (int argc, char* argv[])
         if (ids.isEmpty()) ids.addArray ({ "LS/Halls1/16 Amsterdam Hall", "LS/Halls2/01 Large Hall" });
         return cmdCaptures (File (opt ("--ls", "")), ids);
     }
+    if (cmd == "handover") return cmdHandover (File (opt ("--ls", "")), opt ("--program", "LS/Halls1/16 Amsterdam Hall"));
+    if (cmd == "live") return cmdLive (rate, opt ("--block", "512").getIntValue());
     if (cmd == "golden") return cmdGolden (File::getCurrentWorkingDirectory().getChildFile (opt ("--out", "build/golden.f32")), opt ("--block", "512").getIntValue());
     if (cmd == "plugin") return cmdPlugin (rate, opt ("--block", "512").getIntValue());
     if (cmd == "gui") return cmdGui (File::getCurrentWorkingDirectory().getChildFile (opt ("--out", "build/gui")), rate, opt ("--block", "512").getIntValue(), opt ("--theme", "0").getIntValue(), opt ("--scale", "1").getFloatValue());

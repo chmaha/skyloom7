@@ -624,6 +624,30 @@ std::vector<float> resample (const std::vector<float>& in, double srcRate, doubl
     const int n = (int) in.size();
     const int outLen = (int) std::floor (n * ratio);
     std::vector<float> out ((size_t) outLen);
+
+    // a whole-number decimation: every output sample sits on an input sample, so the taps are the same for all
+    const double factor = 1.0 / ratio;
+    if (ratio < 1.0 && std::abs (factor - std::round (factor)) < 1e-9)
+    {
+        const int d = (int) std::round (factor);
+        const int reach = (int) std::floor (halfWidth);
+        std::vector<double> taps ((size_t) (2 * reach + 1), 0.0);
+        for (int k = -reach; k <= reach; ++k)
+        {
+            const int ip = std::abs (k) * oversample;
+            if (ip + 1 < tableSize) taps[(size_t) (k + reach)] = table[(size_t) ip];
+        }
+        for (int j = 0; j < outLen; ++j)
+        {
+            const int c = j * d;
+            double acc = 0.0;
+            for (int k = std::max (-reach, -c); k <= std::min (reach, n - 1 - c); ++k)
+                acc += in[(size_t) (c + k)] * taps[(size_t) (k + reach)];
+            out[(size_t) j] = (float) acc;
+        }
+        return out;
+    }
+
     for (int j = 0; j < outLen; ++j)
     {
         const double x = j / ratio;
@@ -1189,13 +1213,26 @@ std::shared_ptr<SourceIR> makeSource (std::vector<std::array<std::vector<float>,
 
     const int numUsed = trueStereo ? 4 : 2;
     const int idx[4] = { 0, 3, 1, 2 };
-    for (auto& channels : parts)
-        for (int i = 0; i < numUsed; ++i)
-        {
-            auto& c = channels[(size_t) idx[i]];
-            c.resize (maxLen, 0.0f);
-            c = resample (c, sourceRate, hostRate);
-        }
+    {
+        std::vector<std::vector<float>*> todo;
+        for (auto& channels : parts)
+            for (int i = 0; i < numUsed; ++i)
+                todo.push_back (&channels[(size_t) idx[i]]);
+        std::atomic<size_t> next { 0 };
+        auto work = [&] {
+            for (size_t i; (i = next++) < todo.size();)
+            {
+                todo[i]->resize (maxLen, 0.0f);
+                *todo[i] = resample (*todo[i], sourceRate, hostRate);
+            }
+        };
+        const size_t workers = std::abs (sourceRate - hostRate) < 1e-6 ? 1
+                             : std::min<size_t> (todo.size(), std::max (1u, std::thread::hardware_concurrency() / 2));
+        std::vector<std::future<void>> pool;
+        for (size_t w = 1; w < workers; ++w) pool.push_back (std::async (std::launch::async, work));
+        work();
+        for (auto& f : pool) f.get();
+    }
 
     const bool blocks = parts.size() >= 2;
     if (blocks)
@@ -1807,7 +1844,8 @@ private:
         }
         else
         {
-            const int workers = (int) std::min<size_t> (jobs.size(), std::max (1u, std::thread::hardware_concurrency()));
+            // half the cores: the host and its user interface keep the others
+            const int workers = (int) std::min<size_t> (jobs.size(), std::max (1u, std::thread::hardware_concurrency() / 2));
             std::atomic<size_t> next { 0 };
             std::vector<std::future<void>> pool;
             for (int w = 0; w < workers; ++w)

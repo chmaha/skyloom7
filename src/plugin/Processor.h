@@ -199,6 +199,11 @@ private:
     std::atomic<bool> abortBuild { false };
     std::atomic<bool> rebuildRequested { false };
     std::atomic<bool> building { false };
+    // LiquidSonics captures: a change is first built from capture 1 alone, the eight captures with Weave follow
+    // once nothing has changed for kSettleMs
+    static constexpr double kSettleMs = 150.0;
+    std::atomic<double> lastRequestMs { 0.0 };
+    std::atomic<bool> upgradePending { false };
     std::atomic<bool> userPresetChange { false };
 
     mutable juce::CriticalSection statusLock;

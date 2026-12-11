@@ -377,11 +377,13 @@ bool ConvolutionEngine::loadIR (std::shared_ptr<const BuiltIR> ir, const std::fu
     feedHistory (*pending, fed, w0, crossfeed, buf, clock);
     fed = w0;
 
-    // chase the audio thread until only a small gap remains
-    for (int iterations = 0; iterations < 100; ++iterations)
+    // chase the audio thread until at most a block or two remains: the audio thread feeds the rest at the takeover,
+    // within one callback
+    const int64 gap = std::max (2 * maxBlock, 128);
+    for (int iterations = 0; iterations < 400; ++iterations)
     {
         const int64 w = written.load (std::memory_order_acquire);
-        if (w - fed <= 2048) break;
+        if (w - fed <= gap) break;
         feedHistory (*pending, fed, w, crossfeed, buf, clock);
         fed = w;
     }

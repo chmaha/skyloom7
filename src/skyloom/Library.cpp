@@ -4,7 +4,9 @@
 #include "Library.h"
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <algorithm>
+#include <atomic>
 #include <future>
+#include <thread>
 #include <map>
 #include <cstring>
 
@@ -309,6 +311,11 @@ namespace
 {
 using Channels = std::array<std::vector<float>, 4>;
 
+size_t captureThreads()
+{
+    return std::max (1u, std::thread::hardware_concurrency() / 2);
+}
+
 bool readCapture (const File& f, Channels& ch, double& sampleRate, Routing routing, String& error)
 {
     IRSource src;
@@ -345,17 +352,17 @@ std::shared_ptr<concert7::SourceIR> loadCaptures (const Program& program, Routin
         r.ok = readCapture (f, r.ch, r.sr, routing, r.error);
         return r;
     };
-    std::vector<std::future<Read>> heads, tails;
-    for (size_t k = 0; k < takes; ++k)
+    std::vector<Read> h (takes), t (takes);
     {
-        heads.push_back (std::async (std::launch::async, read, c.heads[k]));
-        tails.push_back (std::async (std::launch::async, read, c.tails[k]));
-    }
-    std::vector<Read> h, t;
-    for (size_t k = 0; k < takes; ++k)
-    {
-        h.push_back (heads[k].get());
-        t.push_back (tails[k].get());
+        std::atomic<size_t> next { 0 };
+        std::vector<std::future<void>> pool;
+        const size_t workers = std::min<size_t> (2 * takes, captureThreads());
+        for (size_t w = 0; w < workers; ++w)
+            pool.push_back (std::async (std::launch::async, [&] {
+                for (size_t i; (i = next++) < 2 * takes;)
+                    (i % 2 == 0 ? h : t)[i / 2] = read ((i % 2 == 0 ? c.heads : c.tails)[i / 2]);
+            }));
+        for (auto& f : pool) f.get();
     }
     if (! h[0].ok || ! t[0].ok)
     {
@@ -370,7 +377,6 @@ std::shared_ptr<concert7::SourceIR> loadCaptures (const Program& program, Routin
     }
     auto src = concert7::makeSourceIR (std::move (h[0].ch), std::move (t[0].ch), {}, true, sr, hostRate, program.name);
     src->presetId = program.id + (routing == Routing::MonoToStereo ? String (" ms") : String());
-    std::vector<std::future<void>> jobs;
     std::vector<Channels> early, late;
     for (size_t k = 1; k < takes; ++k)
         if (h[k].ok && t[k].ok && std::abs (h[k].sr - sr) < 0.5 && std::abs (t[k].sr - sr) < 0.5)
@@ -378,13 +384,21 @@ std::shared_ptr<concert7::SourceIR> loadCaptures (const Program& program, Routin
             early.push_back (std::move (h[k].ch));
             late.push_back (std::move (t[k].ch));
         }
-    for (auto* group : { &early, &late })
-        for (auto& take : *group)
-            jobs.push_back (std::async (std::launch::async, [&take, &src] { concert7::prepareSourceTake (take, *src); }));
-    for (auto& j : jobs) j.get();
+    {
+        std::vector<Channels*> all;
+        for (auto* group : { &early, &late })
+            for (auto& take : *group) all.push_back (&take);
+        std::atomic<size_t> next { 0 };
+        std::vector<std::future<void>> pool;
+        for (size_t w = 0; w < std::min (all.size(), captureThreads()); ++w)
+            pool.push_back (std::async (std::launch::async, [&] {
+                for (size_t i; (i = next++) < all.size();) concert7::prepareSourceTake (*all[i], *src);
+            }));
+        for (auto& f : pool) f.get();
+    }
     src->earlyTakes = std::move (early);
     src->lateTakes = std::move (late);
-    src->takesLoaded = true;
+    src->takesLoaded = all;
     return src;
 }
 }

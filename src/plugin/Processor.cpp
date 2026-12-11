@@ -22,6 +22,9 @@ public:
         {
             wake.wait (40);
             if (threadShouldExit()) break;
+            if (! owner.rebuildRequested.load() && owner.upgradePending.load()
+                && Time::getMillisecondCounterHiRes() - owner.lastRequestMs.load() >= kSettleMs)
+                owner.rebuildRequested = true;
             if (owner.rebuildRequested.load())
             {
                 owner.building = true;
@@ -217,6 +220,7 @@ void SkyloomProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     }
 
     rebuildRequested = false;
+    lastRequestMs = Time::getMillisecondCounterHiRes();
     buildNow();
     setLatencySamples (chunked ? kLowCpuBlock : 0);
 }
@@ -832,6 +836,7 @@ int SkyloomProcessor::lateLayout() const
 
 void SkyloomProcessor::requestRebuild()
 {
+    lastRequestMs = Time::getMillisecondCounterHiRes();
     rebuildRequested = true;
     if (builder != nullptr)
         builder->trigger();
@@ -902,17 +907,28 @@ void SkyloomProcessor::buildNow()
     const auto route = routing();
     const String sourceId = id + (route == Routing::MonoToStereo ? " ms" : "");
 
-    if (source == nullptr || source->presetId != sourceId || std::abs (source->sampleRate - sr) > 0.5)
+    auto dp = readDesignParams();
+    const bool captures = program->hasCaptures() && dp.strandCount > 0;
+    const bool quick = captures && ! isNonRealtime()
+                       && Time::getMillisecondCounterHiRes() - lastRequestMs.load() < kSettleMs + 40.0;
+    upgradePending = quick;
+    if (quick)
+        dp.strandCount = 0;
+    auto usable = [&] (const std::shared_ptr<SourceIR>& s) {
+        return s != nullptr && s->presetId == sourceId && std::abs (s->sampleRate - sr) < 0.5 && (quick || ! captures || s->takesLoaded);
+    };
+
+    if (! usable (source))
     {
         std::shared_ptr<SourceIR> loaded;
         for (auto& recent : recentSources)
-            if (recent->presetId == sourceId && std::abs (recent->sampleRate - sr) < 0.5)
+            if (usable (recent))
                 loaded = recent;
         if (loaded == nullptr)
         {
             setStatusMessage ("Loading...", true);
             String error;
-            loaded = loadProgram (*program, route, sr, error);
+            loaded = loadProgram (*program, route, sr, error, ! quick);
             if (loaded == nullptr)
             {
                 setStatusMessage (error, false);
@@ -944,10 +960,8 @@ void SkyloomProcessor::buildNow()
     {
         String error;
         if (const auto* p = lib.find (patternProgram))
-            patternSource = loadProgram (*p, route, sr, error);
+            patternSource = loadProgram (*p, route, sr, error, false);
     }
-
-    auto dp = readDesignParams();
 
     const bool presetChanged = userPresetChange.exchange (false);
     if (presetChanged && ! shared->isKept (ParamGroup::Decay) && ! isHallOn())
@@ -1018,7 +1032,7 @@ bool SkyloomProcessor::waitUntilIdle (int timeoutMs)
     const auto end = Time::getMillisecondCounter() + (uint32) timeoutMs;
     while (Time::getMillisecondCounter() < end)
     {
-        if (! rebuildRequested.load() && ! building.load())
+        if (! rebuildRequested.load() && ! building.load() && ! upgradePending.load())
             return true;
         builder->trigger();
         Thread::sleep (2);
