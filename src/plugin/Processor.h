@@ -58,6 +58,10 @@ public:
     Shared& getShared() { return *shared; }
 
     void selectPreset (const juce::String& programId, bool userAction);
+    // LiquidSonics captures or Samplicity, per instance (LS when found)
+    bool usingCaptures() const { return wantCaptures.load() && shared->hasCaptures(); }
+    const Library& library() const { return shared->getLibrary (usingCaptures()); }
+    void setUseCaptures (bool on);
     void selectPresetByOffset (int delta);
     juce::String getPresetId() const;
 
@@ -204,6 +208,7 @@ private:
     static constexpr double kSettleMs = 150.0;
     std::atomic<double> lastRequestMs { 0.0 };
     std::atomic<bool> upgradePending { false };
+    std::atomic<bool> wantCaptures { true };
     std::atomic<bool> userPresetChange { false };
 
     mutable juce::CriticalSection statusLock;

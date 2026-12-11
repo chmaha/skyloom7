@@ -475,6 +475,7 @@ bool HexGui::update (const GuiInput& in)
         else if (hot == 416) panelTab = kEqTab;
         else if (hot == 417) panelTab = lastAdvTab;
         else if (hot == 900) openThemeMenu();
+        else if (hot == 901) host.libraryToggled();
         else if (hot >= 910 && hot < 917) { themeIndex = hot - 910; host.themeChanged (themeIndex); themeOpen = false; }
         else if (hot == 920) { lock = ! lock; host.lockChanged (lock); }
         else if (hot == 6100) openOptionsMenu();
@@ -858,7 +859,8 @@ std::string HexGui::tipFor (int id) const
         case 313: case 314: return "Previous / next program";
         case 315: return "Choose a program";
         case 900: return "Colour theme";
-        case 901: return "LiquidSonics Fusion-IR sources found: every program has eight captures and Weave moves between them";
+        case 901: return bank.capturesOn ? "LiquidSonics captures: eight per program, Weave moves between them. Click for Samplicity"
+                                         : "Samplicity impulse responses. Click for the LiquidSonics captures";
         case 920: return lock ? "Mix locked: program changes keep Mix, Level, Width and Output" : "Lock Mix: keep Mix, Level, Width and Output when changing program";
         default: return "";
     }
@@ -1154,7 +1156,7 @@ void HexGui::drawFlow()
     {
         roundRect (838, 16, 946, 40, 12, hot == 901 ? mulc (pal.hdrTop, 1.5) : mulc (pal.hdrTop, 1.25), 1);
         disc (852, 28, 4, th.ac, th.ac, 1);
-        text (864, 28, "LS CAPTURES", fCaps, th.t2, 1, 0);
+        text (864, 28, bank.capturesOn ? "LS CAPTURES" : "SAMPLICITY", fCaps, th.t2, 1, 0);
     }
     const bool themeHot = hot == 900;
     roundRect (960, 16, 1045, 40, 12, themeHot ? mulc (pal.hdrTop, 1.5) : mulc (pal.hdrTop, 1.25), 1);

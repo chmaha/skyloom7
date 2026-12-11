@@ -120,7 +120,7 @@ Result checkOne (const Program& p, Routing routing, double hostRate, bool timing
 
 String largeHallId (skyloom::SkyloomProcessor& proc)
 {
-    const auto& lib = proc.getShared().getLibrary();
+    const auto& lib = proc.library();
     return lib.find ("Halls/Large Hall") != nullptr ? String ("Halls/Large Hall") : String ("LS/Halls1/01 Large Hall");
 }
 
@@ -359,8 +359,8 @@ int cmdPlugin (double rate, int block)
     skyloom::SkyloomProcessor proc;
     proc.setPlayConfigDetails (2, 2, rate, block);
     proc.prepareToPlay (rate, block);
-    std::cout << "IR source: " << proc.getShared().getIRFolder().getFullPathName() << (proc.getShared().getLibrary().isPack() ? " (pack)" : " (folder)") << ", "
-              << proc.getShared().getLibrary().getPrograms().size() << " programs, host programs " << proc.getNumPrograms() << std::endl;
+    std::cout << "IR source: " << proc.getShared().getIRFolder (proc.usingCaptures()).getFullPathName() << (proc.library().isPack() ? " (pack)" : " (folder)") << ", "
+              << proc.library().getPrograms().size() << " programs, host programs " << proc.getNumPrograms() << std::endl;
     settle (proc, block, rate);
     const auto st = proc.getStatus();
     std::cout << "default: " << st.category << " " << st.number << " " << st.presetName << ", decay param "
@@ -394,7 +394,7 @@ int cmdPlugin (double rate, int block)
     }
 
     {
-        const auto& programs = proc.getShared().getLibrary().getPrograms();
+        const auto& programs = proc.library().getPrograms();
         double minDb = 1e9, maxDb = -1e9;
         String minName, maxName;
         int silent = 0, nonFinite = 0;
@@ -828,6 +828,32 @@ int cmdGui (const File& outDir, double rate, int block, int theme, float shotSca
         click (dcx, 196, 2);
         std::cout << "decay double-click: " << value (ParamID::decay) << " s, native " << proc.getStatus().nativeRT << std::endl;
         if (std::abs (value (ParamID::decay) - proc.getStatus().nativeRT) > 0.05f) fail ("decay double-click to native");
+        if (proc.getShared().hasCaptures())
+        {
+            const auto name = proc.library().find (proc.getPresetId())->name;
+            const bool was = proc.usingCaptures();
+            click (892, 28);
+            settle (proc, block, rate);
+            ed->tick();
+            const auto* now = proc.library().find (proc.getPresetId());
+            std::cout << "library pill: " << (was ? "LS" : "Samplicity") << " -> " << (proc.usingCaptures() ? "LS" : "Samplicity") << ", "
+                      << proc.getNumPrograms() << " programs, now " << (now != nullptr ? now->id : String ("none")) << " (was " << name << ")" << std::endl;
+            if (proc.usingCaptures() == was) fail ("library pill did not switch");
+            if (now == nullptr || now->name != name) fail ("library pill did not keep the program");
+            shot (proc.usingCaptures() ? "pill-ls" : "pill-samplicity");
+            MemoryBlock state;
+            proc.getStateInformation (state);
+            click (892, 28);
+            settle (proc, block, rate);
+            proc.setStateInformation (state.getData(), (int) state.getSize());
+            settle (proc, block, rate);
+            ed->tick();
+            if (proc.usingCaptures() == was) fail ("the library choice is not kept in the state");
+            click (892, 28);
+            settle (proc, block, rate);
+            ed->tick();
+            if (proc.usingCaptures() != was) fail ("library pill did not switch back");
+        }
         gui.devShow (true, 6);
         ed->setSize (gui.designWidth(), gui.designHeight());
         shot ("tab6-before");
@@ -1091,7 +1117,7 @@ int cmdSurAll (double rate, int block, bool quick)
         if (! make (proc, set, set, rate)) { fail ("5.1 refused"); return 1; }
         setParam (*proc, ParamID::mix, 100.0f);
         const int lfe = set.getChannelIndexForType (Set::ChannelType::LFE);
-        const auto& programs = proc->getShared().getLibrary().getPrograms();
+        const auto& programs = proc->library().getPrograms();
         Stat st;
         double worstBuild = 0, sumBuild = 0;
         String slowName;
@@ -1227,7 +1253,7 @@ int cmdRt (const StringArray& names)
 {
     MessageManager::getInstance();
     skyloom::SkyloomProcessor proc;
-    const auto& lib = proc.getShared().getLibrary();
+    const auto& lib = proc.library();
     struct Iso { double edt, t20, t30; };
     auto measure = [] (std::vector<double> e, double sr, size_t onset) {
         const size_t n = e.size();

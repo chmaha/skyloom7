@@ -100,7 +100,11 @@ SkyloomEditor::~SkyloomEditor()
 
 void SkyloomEditor::buildBank()
 {
-    const auto& lib = proc.getShared().getLibrary();
+    names.clear();
+    cats.clear();
+    catPtrs.clear();
+    programs.clear();
+    const auto& lib = proc.library();
     const auto categories = lib.getCategories();
     cats.push_back ("All");
     for (const auto& c : categories) cats.push_back (c.toStdString());
@@ -128,8 +132,9 @@ void SkyloomEditor::buildBank()
     bank.cats = catPtrs.data();
     bank.numCats = (int) catPtrs.size();
     bank.title = &ambience::skyloomTitle();
-    bank.captures = lib.usesCaptures();
-    bank.credit = bank.captures ? "LiquidSonics Fusion-IR sources for the Bricasti M7" : "Samplicity M7 impulse responses";
+    bank.captures = proc.getShared().hasCaptures();
+    bank.capturesOn = proc.usingCaptures();
+    bank.credit = bank.capturesOn ? "LiquidSonics Fusion-IR sources for the Bricasti M7" : "Samplicity M7 impulse responses";
     bank.variant = 2;
     bank.numParams = 0;
     bank.numSets = 1;
@@ -331,8 +336,22 @@ void SkyloomEditor::setOption (int which, bool on)
 
 void SkyloomEditor::programChanged (int p)
 {
-    if (proc.getShared().getLibrary().getPrograms().empty()) return;
+    if (proc.library().getPrograms().empty()) return;
     proc.setCurrentProgram (p);
+}
+
+void SkyloomEditor::libraryToggled()
+{
+    proc.setUseCaptures (! proc.usingCaptures());
+    refreshBank();
+}
+
+void SkyloomEditor::refreshBank()
+{
+    buildBank();
+    gui->bankChanged();
+    gui->setProgram (std::min (bank.numPrograms - 1, proc.getCurrentProgram()));
+    repaint();
 }
 
 void SkyloomEditor::themeChanged (int t)
@@ -401,6 +420,8 @@ void SkyloomEditor::timerCallback()
             if (meters[(size_t) m] < 1e-4f) meters[(size_t) m] = 0.0f;
         }
     }
+    if (proc.usingCaptures() != bank.capturesOn)
+        refreshBank();
     if (bank.numPrograms > 0)
     {
         const int idx = std::min (bank.numPrograms - 1, proc.getCurrentProgram());

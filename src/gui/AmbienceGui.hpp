@@ -43,7 +43,8 @@ struct Bank
     int numSets;
     const char* const* setNames;
     const int* catSet;
-    bool captures;
+    bool captures;     // LiquidSonics captures found: the header pill switches between them and Samplicity
+    bool capturesOn;   // ... and in use
 };
 
 struct MenuItem
@@ -66,6 +67,7 @@ public:
     virtual void programChanged (int p) = 0;
     virtual void themeChanged (int t) = 0;
     virtual void lockChanged (bool on) = 0;
+    virtual void libraryToggled() {}
     virtual double sampleRate() const = 0;
     virtual void setCursorHidden (bool hidden) = 0;
     virtual void requestSize (int, int) {}
@@ -104,6 +106,7 @@ public:
     virtual ~AmbienceGui() = default;
 
     void setProgram (int p) { prog = p; }
+    void bankChanged() { lprog = -1; cat = 0; }
     void setTheme (int t) { themeIndex = noAuto() && t == 0 ? 1 : t; }
     bool wide() const { return bank.variant == 0; }
     bool noAuto() const { return wide() || (bank.numSets <= 1 && bank.numCats <= 2); }

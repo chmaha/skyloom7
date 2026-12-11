@@ -20,11 +20,11 @@ public:
     static bool looksLikeLibrary (const juce::File& folder);
     static juce::File findCaptures (const juce::File& saved);
 
-    juce::File getIRFolder() const { return library.usesCaptures() ? library.getCapturesFolder() : irFolder; }
-    bool hasLibrary() const { return ! library.getPrograms().empty(); }
-    const Library& getLibrary() const { return library; }
-    juce::String getDefaultProgramId() const;
-    juce::String getErPatternProgramId (int pattern) const;
+    juce::File getIRFolder (bool useCaptures) const { return useCaptures && hasCaptures() ? captures.getCapturesFolder() : irFolder; }
+    bool hasCaptures() const { return captures.usesCaptures(); }
+    const Library& getLibrary (bool useCaptures) const { return useCaptures && hasCaptures() ? captures : library; }
+    juce::String getDefaultProgramId (bool useCaptures) const;
+    juce::String getErPatternProgramId (int pattern, bool useCaptures) const;
 
     concert7::GroupMask getKeptGroups() const;
     void setKeptGroups (concert7::GroupMask mask);
@@ -32,7 +32,7 @@ public:
 
 private:
     juce::File irFolder;
-    Library library;
+    Library library, captures;
     std::unique_ptr<juce::PropertiesFile> settings;
     mutable std::mutex lock;
 };

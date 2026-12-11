@@ -36,6 +36,7 @@ public:
     void programChanged (int p) override;
     void themeChanged (int t) override;
     void lockChanged (bool on) override;
+    void libraryToggled() override;
     double sampleRate() const override;
     void setCursorHidden (bool hidden) override;
     void requestSize (int w, int h) override;
@@ -58,6 +59,7 @@ private:
     void applyConstraints();
     void buildBank();
     juce::RangedAudioParameter* at (int k) const;
+    void refreshBank();
     double balance() const;
 
     SkyloomProcessor& proc;

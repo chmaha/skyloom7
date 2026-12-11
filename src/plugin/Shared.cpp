@@ -131,30 +131,32 @@ Shared::Shared()
 {
     irFolder = loadLibrary (library);
     settings = std::make_unique<PropertiesFile> (settingsOptions());
-    const auto captures = findCaptures (File (settings->getValue ("capturesFolder")));
-    if (captures != File())
+    const auto folder = findCaptures (File (settings->getValue ("capturesFolder")));
+    if (folder != File())
     {
-        library.useCaptures (captures);
-        if (library.usesCaptures() && SystemStats::getEnvironmentVariable ("SKYLOOM7_LS", {}).isEmpty())
+        captures.useCaptures (folder);
+        if (captures.usesCaptures() && SystemStats::getEnvironmentVariable ("SKYLOOM7_LS", {}).isEmpty())
         {
-            settings->setValue ("capturesFolder", captures.getFullPathName());
+            settings->setValue ("capturesFolder", folder.getFullPathName());
             settings->saveIfNeeded();
         }
     }
 }
 
-String Shared::getDefaultProgramId() const
+String Shared::getDefaultProgramId (bool useCaptures) const
 {
+    const auto& lib = getLibrary (useCaptures);
     for (const auto* id : { "LS/Halls1/16 Amsterdam Hall", "Halls/Amsterdam Hall" })
-        if (library.find (id) != nullptr) return id;
-    return library.getPrograms().empty() ? String() : library.getPrograms().front().id;
+        if (lib.find (id) != nullptr) return id;
+    return lib.getPrograms().empty() ? String() : lib.getPrograms().front().id;
 }
 
-String Shared::getErPatternProgramId (int pattern) const
+String Shared::getErPatternProgramId (int pattern, bool useCaptures) const
 {
-    const auto& list = library.getErPatternPrograms();
+    const auto& lib = getLibrary (useCaptures);
+    const auto& list = lib.getErPatternPrograms();
     if (pattern < 1 || pattern > (int) list.size()) return {};
-    return library.getPrograms()[(size_t) list[(size_t) (pattern - 1)]].id;
+    return lib.getPrograms()[(size_t) list[(size_t) (pattern - 1)]].id;
 }
 
 concert7::GroupMask Shared::getKeptGroups() const

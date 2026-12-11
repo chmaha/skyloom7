@@ -55,7 +55,7 @@ SkyloomProcessor::SkyloomProcessor()
         if (auto* withId = dynamic_cast<AudioProcessorParameterWithID*> (p))
             apvts.addParameterListener (withId->paramID, this);
 
-    presetId = shared->getDefaultProgramId();
+    presetId = shared->getDefaultProgramId (usingCaptures());
     userPresetChange = true;
 
     builder = std::make_unique<Builder> (*this);
@@ -887,12 +887,13 @@ void SkyloomProcessor::buildNow()
         triggerAsyncUpdate();
     };
 
-    const auto& lib = shared->getLibrary();
     String id;
-    { const ScopedLock sl (statusLock); id = presetId; }
+    bool ls = false;
+    { const ScopedLock sl (statusLock); id = presetId; ls = usingCaptures(); }
+    const auto& lib = shared->getLibrary (ls);
     if (lib.find (id) == nullptr)
     {
-        const auto fallback = shared->getDefaultProgramId();
+        const auto fallback = shared->getDefaultProgramId (ls);
         if (fallback.isEmpty())
         {
             setStatusMessage ("Impulse responses not found", false);
@@ -952,7 +953,7 @@ void SkyloomProcessor::buildNow()
     }
 
     const int pattern = roundToInt (param (ParamID::erPattern));
-    const String patternProgram = pattern > 0 ? shared->getErPatternProgramId (pattern) : String();
+    const String patternProgram = pattern > 0 ? shared->getErPatternProgramId (pattern, ls) : String();
     const String patternId = patternProgram.isEmpty() ? String() : patternProgram + (route == Routing::MonoToStereo ? " ms" : "");
     if (patternId.isEmpty())
         patternSource.reset();
@@ -1155,6 +1156,27 @@ void SkyloomProcessor::selectPreset (const String& id, bool userAction)
     sendChangeMessage();
 }
 
+void SkyloomProcessor::setUseCaptures (bool on)
+{
+    if (! shared->hasCaptures() || on == usingCaptures()) return;
+    const auto& from = library();
+    const auto& to = shared->getLibrary (on);
+    String target = shared->getDefaultProgramId (on);
+    if (const auto* current = from.find (getPresetId()))
+        for (const auto& p : to.getPrograms())
+            if (p.category == current->category && p.name == current->name) { target = p.id; break; }
+    {
+        const ScopedLock sl (statusLock);
+        wantCaptures = on;
+        presetId = target;
+    }
+    resetParameters();
+    userPresetChange = true;
+    requestRebuild();
+    sendChangeMessage();
+    updateHostDisplay (ChangeDetails().withProgramChanged (true));
+}
+
 void SkyloomProcessor::resetParameters()
 {
     applyParameters (ValueTree (apvts.state.getType()), shared->getKeptGroups(), true);
@@ -1201,10 +1223,10 @@ void SkyloomProcessor::applyParameters (const ValueTree& tree, GroupMask keep, b
 
 void SkyloomProcessor::selectPresetByOffset (int delta)
 {
-    const auto& programs = shared->getLibrary().getPrograms();
+    const auto& programs = library().getPrograms();
     const int num = (int) programs.size();
     if (num == 0) return;
-    int idx = shared->getLibrary().indexOf (getPresetId());
+    int idx = library().indexOf (getPresetId());
     idx = ((idx < 0 ? 0 : idx + delta) % num + num) % num;
     selectPreset (programs[(size_t) idx].id, true);
 }
@@ -1228,24 +1250,24 @@ SkyloomProcessor::Status SkyloomProcessor::getStatus() const
 
 int SkyloomProcessor::getNumPrograms()
 {
-    return std::max (1, (int) shared->getLibrary().getPrograms().size());
+    return std::max (1, (int) library().getPrograms().size());
 }
 
 int SkyloomProcessor::getCurrentProgram()
 {
-    return std::max (0, shared->getLibrary().indexOf (getPresetId()));
+    return std::max (0, library().indexOf (getPresetId()));
 }
 
 void SkyloomProcessor::setCurrentProgram (int index)
 {
-    const auto& programs = shared->getLibrary().getPrograms();
+    const auto& programs = library().getPrograms();
     if (isPositiveAndBelow (index, (int) programs.size()) && programs[(size_t) index].id != getPresetId())
         selectPreset (programs[(size_t) index].id, true);
 }
 
 const String SkyloomProcessor::getProgramName (int index)
 {
-    const auto& programs = shared->getLibrary().getPrograms();
+    const auto& programs = library().getPrograms();
     if (isPositiveAndBelow (index, (int) programs.size()))
     {
         const auto& p = programs[(size_t) index];
@@ -1257,11 +1279,15 @@ const String SkyloomProcessor::getProgramName (int index)
 void SkyloomProcessor::applyStateTree (const ValueTree& tree)
 {
     const auto id = tree.getProperty ("presetId").toString();
+    if (tree.hasProperty ("captures"))
+        wantCaptures = (bool) tree.getProperty ("captures");
+    else if (id.isNotEmpty())
+        wantCaptures = shared->getLibrary (true).find (id) != nullptr || shared->getLibrary (false).find (id) == nullptr;
     distanceReference = (float) tree.getProperty ("distanceReference", 8.0);
     applyParameters (tree, 0, false);
     {
         const ScopedLock sl (statusLock);
-        presetId = id.isNotEmpty() ? id : shared->getDefaultProgramId();
+        presetId = id.isNotEmpty() ? id : shared->getDefaultProgramId (usingCaptures());
         pendingNativeDecay = -1.0f;
     }
     userPresetChange = false;
@@ -1273,6 +1299,7 @@ void SkyloomProcessor::getStateInformation (MemoryBlock& destData)
 {
     auto state = apvts.copyState();
     state.setProperty ("presetId", getPresetId(), nullptr);
+    state.setProperty ("captures", wantCaptures.load(), nullptr);
     state.setProperty ("version", JucePlugin_VersionString, nullptr);
     state.setProperty ("distanceReference", distanceReference.load(), nullptr);
     state.setProperty ("lowCpu", lowCpu.load(), nullptr);
